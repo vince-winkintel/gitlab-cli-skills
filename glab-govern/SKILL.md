@@ -9,6 +9,24 @@ Configure and operate GitLab's experimental AI agent governance support for exte
 
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
+## Project sessions, configuration and human setup
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+`minder setup` and `minder setup --uninstall` refuse execution when glab detects a coding agent, even with `--yes`. Have the user perform an explicitly approved setup/removal in their own terminal. Do not remove detection variables, change agent identity or use a wrapper to evade the refusal. Detection is environment-based and is not proof that an undetected invocation is human. Setup still does not authorize trust/approval-state changes or transcript uploads beyond the agreed scope.
+
+`CLAUDE_CONFIG_DIR`, when set, selects Claude Code's settings and transcript directory instead of `~/.claude`; it must be absolute for hook setup. Doctor uses that location too. Relative paths are rejected for hook handling; uninstall may remove other components while reporting unreadable hooks, so verify completion. Existing hooks/jobs need an explicitly approved configuration update; changing an environment variable alone does not migrate records or prove a background service sees the same directory.
+
+A session working in multiple GitLab projects now becomes a separate GitLab session per eligible project. Claude Code supplies folders per entry; Codex supplies them per turn and shell call; OpenCode and Cursor supply one folder per session. Attribution follows the recorded shell folder, not every target in a shell command, `git -C`, absolute path or API request. A hook-recorded folder and its same-repository descendants use that mapping; other folders use `origin`. Entries with no folder use the last hook folder or `--repo` fallback.
+
+Only projects on the original session host and in its original top-level group are eligible; that original boundary does not move when hooks later run elsewhere. Activity outside those projects, or in folders without a GitLab project, is not uploaded later. If one project accepts the session and another does not, the rejected project's activity is not later replayed; if none accepts it, sync retries. Approval must cover every eligible project and the actual prompts, arguments, response metadata (model and token usage), and other uploaded metadata; response text is not uploaded. `--repo` is not a promise to keep an entire multi-project session in one project.
+
+Subsequent sync reuses each project's recorded GitLab project/session IDs instead of recreating the session on every turn. A 404 on a reused session can trigger creation/lookup under its recorded key to distinguish a removed session from disabled governance. Local records therefore matter for continuity; do not delete them to force a replay. Doctor checks the glab paths used by Claude hooks, the OpenCode plugin and fallback job for missing binaries, missing `minder` command and build drift. A bare `glab` in a hook uses the agent's PATH, which can differ from the interactive shell. Diagnose privately and let the user approve repair; do not automatically install/update or rerun setup.
+
+The release also adds schema-v2 policy-snapshot parsing and local tool-call matching primitives (shell, file and MCP patterns, block/ask-user actions). They have no operational hook/command caller in this tag. They do not establish active enforcement, snapshot freshness, support for skipped custom Rego rules, or a new command to configure policy.
+
+Source: [setup.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/setup/setup.go), [claudehooks.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/internal/claudehooks/claudehooks.go), [sync.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/audit/sync/sync.go), [parts.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/audit/sync/parts.go), [hookprograms.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/doctor/hookprograms.go), [policysnapshot.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/internal/policysnapshot/policysnapshot.go), [toolcallmatcher.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/internal/toolcallmatcher/toolcallmatcher.go).
+
 ## Managed agent routing and session consent
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
@@ -21,7 +39,7 @@ Fresh setup defaults to activity after each agent's first recorded setup, includ
 
 Cursor has no event timestamps: setup records existing transcript ends, and later appended activity is eligible. A copied chat with a new ID counts as new and can upload in full. Manual `audit sync --hook cursor` accepts Cursor stop/sessionEnd JSON and launches silent background sync; setup still does not install Cursor or Codex hooks. Cursor workspace mapping must be unambiguous; sessionEnd does not immediately complete a session (24-hour idle completion applies). Approve any separately installed hook and its upload scope.
 
-Removing owned Claude hooks or the OpenCode plugin pauses even already-open sessions' single-session sync, as well as fallback sync. Uninstall removes local session records last, after removing the writers, and forgets setup times/selection; unreadable hook/plugin state can retain records for a later approved retry. This does not delete audit data already uploaded to GitLab. Active discovered sessions without a GitLab remote are reported as skipped. Project-splitting types and tests are groundwork, not an enabled per-entry routing feature: sync still posts each session to its recorded project. Audit event IDs use SHA-256-derived UUIDv8 instead of SHA-1 UUIDv5; consumers must not assume the older derivation or replay transcripts to migrate IDs. Shared redaction retains its best-effort limits; moving it to a shared module does not broaden secret coverage.
+Removing owned Claude hooks or the OpenCode plugin pauses even already-open sessions' single-session sync, as well as fallback sync. Uninstall removes local session records last, after removing the writers, and forgets setup times/selection; unreadable hook/plugin state can retain records for a later approved retry. This does not delete audit data already uploaded to GitLab. Active discovered sessions without a GitLab remote are reported as skipped. With glab v1.134.0+, per-entry routing is enabled as described above; earlier versions post each session to its recorded project. Audit event IDs use SHA-256-derived UUIDv8 instead of SHA-1 UUIDv5; consumers must not assume the older derivation or replay transcripts to migrate IDs. Shared redaction retains its best-effort limits; moving it to a shared module does not broaden secret coverage.
 
 Source: [minder.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/minder/minder.go), [minder.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/binarymgr/binaries/minder.go), [setup.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/setup/setup.go), [since_setup.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/audit/sync/since_setup.go), [hook.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/audit/sync/hook.go), [sync.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/audit/sync/sync.go), [parts.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/audit/sync/parts.go).
 
@@ -29,7 +47,7 @@ Source: [minder.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471
 
 `minder audit sync --hook codex` accepts the JSON supplied on stdin by a Codex Stop hook, including the session ID, transcript path, and working directory. It starts a detached sync in the session's directory, prints nothing, and returns success even when hook input or background startup fails; success is not evidence of upload. It cannot be combined with `--all`, `--complete`, or `--repo`. Codex must already be enabled. Setup still configures Codex/Cursor as discovery-only agents and does not install a Codex hook; the existing fallback-sync requirements remain. A separately configured Stop hook needs explicit authorization for both the settings change and transcript upload scope.
 
-Transcript readers retain each entry's working directory where the source provides it (including Codex turn context and tool-specific working directories). This is internal transcript metadata, not a promise of a new audit-event `cwd` field or automatic per-entry project routing. A session started without a GitLab remote is retained for diagnostics as unsynced. When it later gains a GitLab project, prior activity is skipped before recording that target; do not expect backfill of activity from the earlier folder.
+Transcript readers retain each entry's working directory where the source provides it (including Codex turn context and tool-specific working directories). This is internal transcript metadata, not a promise of a new audit-event `cwd` field. Before glab v1.134.0, it did not enable automatic per-entry project routing; with v1.134.0+, entries follow the project-session routing and approval boundaries above. A session started without a GitLab remote is retained for diagnostics as unsynced. When it later gains a GitLab project, prior activity is skipped before recording that target; do not expect backfill of activity from the earlier folder.
 
 Audit batching accounts for JSON-encoded size: up to 500 events, 4,500 JSON elements, and a 4 MiB request target below GitLab's 5 MB body limit. Large prompt content is truncated, oversized tool arguments are replaced, and event details have their own encoded-size limit. On supported JSON-limit errors, batches split; an individually unpostable event can be skipped and counted. With fallback sync installed, a hook leaves this work for fallback. Earlier successful batches remain posted and are deduplicated on replay. Use doctor/status to assess partial uploads; do not relax upload approval or manually resend entire transcripts.
 
@@ -66,7 +84,7 @@ Claude Code JSONL parsing defers a final line without a newline, even if its JSO
 ## Safety and scope
 
 - Governance sync is an external data upload, not just local diagnostic logging. Uploaded data can include user prompts, tool-call arguments (commands, file paths, edits; replaced with a marker over 8 KB), outcomes/errors/durations, model, token usage, version metadata, and Codex tool namespaces. Tool output and response text are not uploaded. Pattern-based redaction reduces some exposure but does not guarantee these fields are free of secrets.
-- On a fresh setup without an agent selection, `glab minder setup` selects Claude Code, installs its `Stop` and `SessionEnd` hooks in `~/.claude/settings.json`, and installs a durable fallback periodic sync job on macOS/Linux. Later runs reuse the previously selected agents. Obtain approval for both the settings change and transcript upload scope before running setup.
+- On a fresh setup without an agent selection, `glab minder setup` selects Claude Code, installs its `Stop` and `SessionEnd` hooks in Claude Code's settings file (`$CLAUDE_CONFIG_DIR/settings.json` when set on v1.134.0+, otherwise `~/.claude/settings.json`), and installs a durable fallback periodic sync job on macOS/Linux. Later runs reuse the previously selected agents. Obtain approval for both the settings change and transcript upload scope before running setup.
 - Use `--no-fallback-sync` to install selected hooks/plugins without installing or replacing the fallback job. By itself it does not remove an existing job or clear stored agents; verify those separately before treating the machine as hooks-only. The hooks still upload audit events. This is not a no-upload mode.
 - `--agents codex,cursor` enables transcript discovery without agent hooks for repositories on GitLab hosts you are logged in to. Before glab v1.132.0, enabling these agents also uploads pre-existing sessions from the last 89 days and requires explicit approval for historical uploads. With glab v1.132.0 or later, the setup-time/history rules above apply; an older fallback-job binary can still use historical discovery, so inspect doctor version-drift diagnostics before approving the scope. Enabling these agents needs explicit approval for the selected upload times and all eligible repositories, not just the current checkout.
 - This integration does not automatically govern Hermes. `--agents opencode` installs a global OpenCode plugin with upload scope across every OpenCode project; obtain explicit approval for that scope.
@@ -82,7 +100,7 @@ glab minder audit sync --help
 glab minder doctor
 ```
 
-After reviewing the target host, visible GitLab actor, eligible repositories, and upload contents, choose exactly the approved setup scope:
+After reviewing the target host, visible GitLab actor, eligible repositories, and upload contents, have the user run exactly the approved setup scope in their own terminal:
 
 ```bash
 # Previously selected agents (Claude Code on a fresh setup) plus fallback sync
@@ -99,13 +117,13 @@ glab minder setup --agents codex,cursor
 
 `--agents opencode --no-fallback-sync` installs the selected plugin without installing/replacing the job. Explicit Codex/Cursor selection cannot be combined with `--no-fallback-sync`; they rely on the fallback job. A retained discovery-only selection without hooks/plugins is also rejected with that flag. If hooks/plugins and stored discovery already coexist, `--no-fallback-sync` can leave discovery and an existing job intact. It is never a way to narrow upload scope.
 
-Use `--yes` only after approving the complete retained and added upload scope. Existing hooks are not duplicated and ordinary setup replaces the fallback job. An empty `--agents ""` is invalid. To remove an agent, explicitly approve `setup --uninstall`, verify removal, then separately approve setup with exactly the desired agents. Uninstall forgets the selection, so the next setup without `--agents` defaults to Claude Code again. `--agents` and `--uninstall` are mutually exclusive. Inspect settings/plugin/job files and rerun `glab minder doctor` after changes. A failed fallback installation can leave the previous job removed while other installation steps remain; do not assume the “Setup complete” line means every component succeeded.
+For v1.134.0+, the user must run setup/uninstall in their own terminal even after approval. Use `--yes` only after approving the complete retained and added upload scope. Existing hooks are not duplicated and ordinary setup replaces the fallback job. An empty `--agents ""` is invalid. To remove an agent, explicitly approve `setup --uninstall`, verify removal, then separately approve setup with exactly the desired agents. Uninstall forgets the selection, so the next setup without `--agents` defaults to Claude Code again. `--agents` and `--uninstall` are mutually exclusive. Inspect settings/plugin/job files and rerun `glab minder doctor` after changes. A failed fallback installation can leave the previous job removed while other installation steps remain; do not assume the “Setup complete” line means every component succeeded.
 
 ## Fallback periodic sync
 
 On macOS, setup installs `~/Library/LaunchAgents/com.gitlab.glab-govern-audit-sync.plist`. On Linux it installs the user timer `~/.config/systemd/user/glab-govern-audit-sync.timer`. The fallback job runs `glab minder audit sync --all` every 30 minutes (also 5 minutes after boot on Linux) until removed. It uses stored credentials and the glab configuration directory selected at setup. Windows has no fallback periodic sync.
 
-`--all` sends each recorded/discovered session to its own project and host, not simply the current checkout or one `--repo` target. It marks sessions complete after 24 hours of inactivity. Claude Code sessions are paused while the glab Stop hook is missing; OpenCode sessions are paused while the glab plugin is missing. `doctor` reports fallback configuration, the last-run result, and whether the job's configured glab binary reports a different version from the running CLI. A drift warning recommends rerunning setup; that is a settings/job change requiring the same upload-scope approval, not an automatic repair.
+`--all` sends recorded/discovered activity to its eligible projects under the project-splitting rules above, not simply the current checkout or one `--repo` target. It marks sessions complete after 24 hours of inactivity. Claude Code sessions are paused while the glab Stop hook is missing; OpenCode sessions are paused while the glab plugin is missing. `doctor` reports fallback configuration, the last-run result, and whether the job's configured glab binary reports a different version from the running CLI. A drift warning recommends rerunning setup; that is a settings/job change requiring the same upload-scope approval, not an automatic repair.
 
 A never-synced session inactive for 89 days is not uploaded. If an instance does not yet accept an agent's sessions, those sessions are skipped permanently; upgrading the instance does not backfill them, while sessions created after the upgrade are eligible.
 
@@ -121,7 +139,7 @@ glab api --hostname "$GITLAB_HOST" user
 glab minder audit sync --repo "https://$GITLAB_HOST/my-group/my-project"
 ```
 
-The normal target comes from `-R/--repo` when supplied (namespace path, full URL, or Git URL), otherwise the current checkout's Git remote. Do not run from an arbitrary checkout. Use `--complete` only when the session should be completed. `--silent` hides output for hooks; avoid it during initial verification. Do not use `--all` as a harmless connectivity test.
+The initial/fallback target comes from `-R/--repo` when supplied (namespace path, full URL, or Git URL), otherwise the current checkout's Git remote; v1.134.0+ still splits recorded activity among eligible projects as described above. Do not run from an arbitrary checkout. Use `--complete` only when the session should be completed. `--silent` hides output for hooks; avoid it during initial verification. Do not use `--all` as a harmless connectivity test.
 
 Agent limitations:
 - OpenCode does not send prompts/responses; an outcome is included only if the tool call was complete when first synced.
@@ -131,7 +149,7 @@ Agent limitations:
 ## Uninstall and pause
 
 ```bash
-# After approving removal of the local job and agent discovery
+# User runs in their own terminal after approving removal and discovery scope
 glab minder setup --uninstall
 ```
 
@@ -139,7 +157,7 @@ Uninstall removes the installed Claude Code hooks, glab-owned OpenCode plugin, a
 
 ## Troubleshooting
 
-- Missing hooks: inspect the settings file and the glab executable's non-interactive `PATH`; rerun setup only within approved scope.
+- Missing hooks: inspect the settings file and the glab executable's non-interactive `PATH`; have the user rerun setup in their own terminal only within approved scope. With glab v1.134.0+, setup refuses detected coding-agent execution even with `--yes`; do not evade detection.
 - Failed auth/connectivity: verify the intended actor using `glab auth status` and `glab api user`; never print tokens or upload a transcript just to test access.
 - Unexpected uploads: inspect the fallback job, stored host credentials, agent list, and per-session repository mappings. Stop the approved job/hooks before changing credentials or project state.
 - Wrong project or potentially sensitive prompts/arguments: stop before sync; do not treat outcome labels, omitted responses, or argument truncation as content redaction.

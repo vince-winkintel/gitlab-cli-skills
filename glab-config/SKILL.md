@@ -5,6 +5,14 @@ description: Manage glab CLI configuration settings including defaults, preferen
 
 # glab config
 
+## Default group scope
+
+Verified against glab v1.134.0 source; this clarification does not raise the commands' earlier compatibility minima. This is a source-backed summary, not a new binary help capture. Historical help retains its original version and normalization.
+
+`GITLAB_GROUP` is a default for supported operations including MR/issue/variable lists and deploy-token get/list. An explicit `--group` or `--repo` takes precedence. It does not select a hostname; verify the effective GitLab host and scope before authenticated operations.
+
+Source: [envvars.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/config/envvars.go).
+
 ## Repository resolution and Minder settings
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.

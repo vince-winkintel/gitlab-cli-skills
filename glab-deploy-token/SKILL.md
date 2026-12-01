@@ -5,9 +5,17 @@ description: Use when inspecting, creating, or deleting GitLab project or group 
 
 # glab deploy-token
 
-Current captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
+Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
 Manage deploy-token metadata and explicitly approved creation or deletion for a project or group. Deploy tokens authenticate with a username/token pair and are separate from personal, project, and group access tokens.
+
+## Group selectors and token status
+
+Verified against glab v1.134.0 source; this clarification does not raise the commands' earlier compatibility minima. This is a source-backed summary, not a new binary help capture. Historical help retains its original version and normalization.
+
+`get --group` and `list --group` accept a numeric group ID or full group path. `GITLAB_GROUP` supplies the default group only when an explicit `--group` or `--repo` does not take precedence; `list --instance` ignores it. This is documentation clarification, not a new scope or hostname flag. UI-revoked tokens remain visible as revoked, whereas REST-deleted tokens disappear. `--active` excludes both revoked and expired entries; use the full inventory when verifying an approved deletion. Existing token values cannot be recovered by these metadata reads.
+
+Source: [get.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/deploy-token/get/get.go), [list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/deploy-token/list/list.go), [envvars.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/config/envvars.go).
 
 ## Instance inventory
 
@@ -65,4 +73,4 @@ glab deploy-token delete 42 --group group/subgroup --yes
 
 After an approved deletion, rerun the full metadata `list` with the same explicit target and confirm that ID is absent. Do not use `--active` for this check: expired or revoked tokens are also absent from active-only output. A failed read does not prove deletion. Never verify by authenticating with the secret, printing credentials, or automatically creating a replacement.
 
-See [current captured help](references/help-206ebab4f.md) for complete captured parent, create, get, list, and delete help.
+See [historical captured help](references/help-206ebab4f.md) for complete captured parent, create, get, list, and delete help.
