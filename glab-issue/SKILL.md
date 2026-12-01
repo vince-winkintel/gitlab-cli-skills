@@ -17,6 +17,12 @@ Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d
 
 Source: [issuable_list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/issuable/list/issuable_list.go), [date_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/date_flag.go), [relative_date.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/utils/relative_date.go).
 
+## URL parsing
+
+With glab v1.134.0+, supported issue URL forms accept one-character namespace/project segments. This does not enable arbitrary URL/path forms.
+
+Source: [url_parser.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/url_parser.go).
+
 ## Templates with a repository override
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
@@ -41,7 +47,7 @@ For `create --template`, a bare name (with optional `.md`) resolves under the lo
 
 ## Assignment, dates, and internal notes
 
-`issue list --assignee @none` selects unassigned issues; `--assignee @any` selects assigned issues, while `@me` selects your issues. Date filters are `--created-after`, `--created-before`, `--updated-after`, and `--updated-before`, with RFC 3339 timestamps including the timezone. Group listing preserves `--confidential` and `--iteration` filters.
+`issue list --assignee @none` selects unassigned issues; `--assignee @any` selects assigned issues, while `@me` selects your issues. Date filters are `--created-after`, `--created-before`, `--updated-after`, and `--updated-before`. RFC 3339 timestamps including the timezone work on earlier versions too; glab v1.134.0+ additionally accepts date-only and relative forms as described above. Group listing preserves `--confidential` and `--iteration` filters.
 
 ```bash
 glab issue list --assignee @none --updated-after 2026-10-01T00:00:00Z

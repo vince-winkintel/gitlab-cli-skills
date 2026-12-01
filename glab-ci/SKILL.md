@@ -13,7 +13,7 @@ Requires glab v1.134.0 or later. This is a source-backed summary, not a new bina
 
 The `ci list` flags `--updated-after` and `--updated-before` support these forms.
 
-Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d`, `w`, `m`, or `y` (for example `-7d`, `2w`, `-1m`, `1y`). Positive offsets are in the future; `0d` is today. Dates and offsets resolve to local midnight, so a before-date excludes that day. Month/year arithmetic clamps to the last day of the target month. Use an explicit RFC 3339 timestamp for reproducible CI/scripts, or `TZ=UTC` on Linux/macOS. Both `--created-after=-7d` and a separate `-7d` argument are accepted where that flag exists; this does not apply to every glab date flag.
+Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d`, `w`, `m`, or `y` (for example `-7d`, `2w`, `-1m`, `1y`). Positive offsets are in the future; `0d` is today. Dates and offsets resolve to local midnight, so a before-date excludes that day. Month/year arithmetic clamps to the last day of the target month. Use an explicit RFC 3339 timestamp for reproducible CI/scripts, or `TZ=UTC` on Linux/macOS. Both `--updated-after=-7d` and a separate `-7d` argument are accepted by `ci list`; this does not apply to every glab date flag.
 
 For CI use `glab ci list --updated-after=-7d`; explicitly empty CI date values retain their existing no-filter meaning. `ci status --live` polls the selected pipeline by ID rather than rediscovering it on each pass, and keeps polling `canceling` until it becomes `canceled` before applying the existing superseded-pipeline handling.
 

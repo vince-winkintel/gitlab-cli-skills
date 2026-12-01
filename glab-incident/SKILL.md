@@ -17,6 +17,12 @@ Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d
 
 Source: [issuable_list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/issuable/list/issuable_list.go), [date_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/date_flag.go), [relative_date.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/utils/relative_date.go).
 
+## URL parsing
+
+With glab v1.134.0+, the shared issue URL parser used by incident commands accepts one-character namespace/project segments in supported incident URL forms. This does not enable arbitrary URL/path forms.
+
+Source: [url_parser.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/url_parser.go).
+
 ## Comments with attachments and complete reads
 
 For comment body selection, attachment stdin, and write-safety checks, follow [Piped note bodies](#piped-note-bodies) below.

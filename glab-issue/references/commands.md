@@ -1,5 +1,11 @@
 # glab issue help
 
+## URL parsing
+
+With glab v1.134.0+, supported issue URL forms accept one-character namespace/project segments. This does not enable arbitrary URL/path forms.
+
+Source: [url_parser.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/url_parser.go).
+
 ## Relative list dates
 
 Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
