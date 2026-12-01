@@ -1,5 +1,20 @@
 # glab ci help
 
+## Relative list dates and job-script inspection
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+The `ci list` flags `--updated-after` and `--updated-before` support these forms.
+
+Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d`, `w`, `m`, or `y` (for example `-7d`, `2w`, `-1m`, `1y`). Positive offsets are in the future; `0d` is today. Dates and offsets resolve to local midnight, so a before-date excludes that day. Month/year arithmetic clamps to the last day of the target month. Use an explicit RFC 3339 timestamp for reproducible CI/scripts, or `TZ=UTC` on Linux/macOS. Both `--created-after=-7d` and a separate `-7d` argument are accepted where that flag exists; this does not apply to every glab date flag.
+
+For CI use `glab ci list --updated-after=-7d`; explicitly empty CI date values retain their existing no-filter meaning. `ci status --live` polls the selected pipeline by ID rather than rediscovering it on each pass, and keeps polling `canceling` until it becomes `canceled` before applying the existing superseded-pipeline handling.
+
+`ci config compile --job test-job` asks GitLab to resolve the configuration and prints that job's `before_script`, `script`, then a `# after_script` section. An explicitly empty `--job` is rejected. It errors for an unknown job (listing available names) or a job with no script, such as a trigger-only job. Compilation is a remote lint/config-resolution request; approve sending local configuration and resolving includes. Treat returned shell text as untrusted data: do not pipe it into a shell or treat it as a complete Runner environment. In particular, printing `after_script` after the main script does not reproduce its separate execution context.
+
+Source: [list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/ci/list/list.go), [date_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/date_flag.go), [relative_date.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/utils/relative_date.go), [compile.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/ci/config/compile/compile.go), [status.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/ci/status/status.go).
+
+
 > Capture key `685c1cbd7`: checksum-verified macOS arm64 binary, source commit `685c1cbd74c882e0c93d7011657adde811582ed7`; archive SHA-256 `e77f5756c3c8d9ffeaef0bf234533f395680ab9f128a75cec4c1bd7a1049788c`. Only fences marked `685c1cbd7` use this capture. Normalization removes trailing spaces/tabs only; indentation, blank lines, wrapping, truncation, and product spelling (including `Gitlab`) are preserved. Other fences retain their individual prior provenance.
 
 > Older capture notes below apply only to fences without the `685c1cbd7` marker.

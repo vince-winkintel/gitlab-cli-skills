@@ -1,5 +1,14 @@
 # glab deploy-token command reference
 
+## Group selectors and token status
+
+Verified against glab v1.134.0 source; this clarification does not raise the commands' earlier compatibility minima. This is a source-backed summary, not a new binary help capture. Historical help retains its original version and normalization.
+
+`get --group` and `list --group` accept a numeric group ID or full group path. `GITLAB_GROUP` supplies the default group only when an explicit `--group` or `--repo` does not take precedence; `list --instance` ignores it. This is documentation clarification, not a new scope or hostname flag. UI-revoked tokens remain visible as revoked, whereas REST-deleted tokens disappear. `--active` excludes both revoked and expired entries; use the full inventory when verifying an approved deletion. Existing token values cannot be recovered by these metadata reads.
+
+Source: [get.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/deploy-token/get/get.go), [list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/deploy-token/list/list.go), [envvars.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/config/envvars.go).
+
+
 > **Help provenance.** An adjacent `help-capture` marker selects its matching key in the list below; an explicit per-block capture label applies only when no marker is present. Historical unmarked notes never override either selector. Keyed captures use checksum-verified official macOS arm64 glab binaries. Complete renderer output is preserved except trailing spaces/tabs: indentation, blank lines, heading/flag casing, product spelling (including `Gitlab`), examples, wrapping, and truncation are unchanged. Unmarked legacy captures retain their individually stated provenance.
 >
 > - `519ea19f7`: glab v1.128.0; source commit `519ea19f7d3e9c701a4063f277ae27254bbafdad`; binary archive SHA-256 `541cdde6a0f706b4b69fed9fb558b421a361f63408d072d78ffdf304aee04248`.

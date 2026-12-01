@@ -9,6 +9,18 @@ Create, view, and manage GitLab merge requests.
 
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
+## Relative list dates
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+The `mr list` flags `--created-after`, `--created-before`, `--deployed-after`, and `--deployed-before` support these forms.
+
+Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d`, `w`, `m`, or `y` (for example `-7d`, `2w`, `-1m`, `1y`). Positive offsets are in the future; `0d` is today. Dates and offsets resolve to local midnight, so a before-date excludes that day. Month/year arithmetic clamps to the last day of the target month. Use an explicit RFC 3339 timestamp for reproducible CI/scripts, or `TZ=UTC` on Linux/macOS. Both `--created-after=-7d` and a separate `-7d` argument are accepted where that flag exists; this does not apply to every glab date flag.
+
+When `mr create --fill` cannot resolve local source/target refs, its error identifies them. After reviewing the refs, separately approve any fetch/branch creation, or provide an approved `--title` and `--description` without `--fill`. Do not automatically fetch or publish to repair this diagnostic. MR/issue URL parsing now accepts one-character namespace/project segments.
+
+Source: [mr_list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/mr/list/mr_list.go), [date_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/date_flag.go), [relative_date.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/utils/relative_date.go), [mr_create.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/mr/create/mr_create.go), [url_parser.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/url_parser.go).
+
 ## Selective updates, templates, and merge behavior
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.

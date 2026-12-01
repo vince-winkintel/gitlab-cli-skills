@@ -1,6 +1,19 @@
 # glab repo help
 
-> **Current help capture `519ea19f7`.** Official glab v1.128.0 macOS arm64 binary; source commit `519ea19f7d3e9c701a4063f277ae27254bbafdad`; binary archive SHA-256 `541cdde6a0f706b4b69fed9fb558b421a361f63408d072d78ffdf304aee04248`. Only fences with this adjacent key use this provenance. Each complete stdout capture preserves leading spaces, blank lines, Fang uppercase headings, spelling (including `Gitlab`), examples, wrapping, and truncation; only trailing spaces/tabs are removed. Other captures retain their prior provenance and bytes. Current markers override historical unmarked labels.
+## Complete listings and configured clone hosts
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+`repo list --paginate` (also `repo ls --paginate`) fetches all pages starting at `--page`, retaining the selected ownership, group or user filters. Without it, only one page is fetched. `--all` removes the ownership filter; it does not enable pagination. For example, `glab repo list --group my-group --paginate --output json` returns the collected pages as one JSON result. The paginated text header reports the number collected instead of a single-page header.
+
+`repo clone configured.example.com/group/project` recognizes the default host or another host in glab configuration. A dotted but unconfigured prefix remains part of the namespace because GitLab group names can contain dots; use a full URL for an unconfigured host. A configured hostname wins over a same-named group: include both host and group or use a full URL. This changes parsing, not clone authorization or credential requirements. Existing leaf-group destination/collision rules remain in force.
+
+Archived projects are excluded from automatic push-target candidates, including fork lookup and head-repository selection. If all known local push remotes are archived, selection errors; review an active target before any separately approved push. This does not filter ordinary project listings unless requested, unarchive a repository, or authorize a push/fork.
+
+Source: [list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/project/list/list.go), [repo_clone.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/project/clone/repo_clone.go), [repo.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/glrepo/repo.go), [resolver.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/glrepo/resolver.go), [fork.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/project/fork/fork.go).
+
+
+> **Historical help capture `519ea19f7`.** Official glab v1.128.0 macOS arm64 binary; source commit `519ea19f7d3e9c701a4063f277ae27254bbafdad`; binary archive SHA-256 `541cdde6a0f706b4b69fed9fb558b421a361f63408d072d78ffdf304aee04248`. Only fences with this adjacent key use this provenance. Each complete stdout capture preserves leading spaces, blank lines, Fang uppercase headings, spelling (including `Gitlab`), examples, wrapping, and truncation; only trailing spaces/tabs are removed. Other captures retain their prior provenance and bytes. Current markers override historical unmarked labels.
 
 > Capture key `685c1cbd7`: checksum-verified macOS arm64 binary, source commit `685c1cbd74c882e0c93d7011657adde811582ed7`; archive SHA-256 `e77f5756c3c8d9ffeaef0bf234533f395680ab9f128a75cec4c1bd7a1049788c`. Only fences marked `685c1cbd7` use this capture. Normalization removes trailing spaces/tabs only; indentation, blank lines, wrapping, truncation, and product spelling (including `Gitlab`) are preserved. Other fences retain their individual prior provenance.
 
