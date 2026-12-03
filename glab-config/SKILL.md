@@ -5,6 +5,16 @@ description: Manage glab CLI configuration settings including defaults, preferen
 
 # glab config
 
+Current complete help: [v1.135.0 parent, subcommand and alias captures](references/help-97b6c4d83.md). Historical captures below retain their original provenance.
+
+## Minder setup-offer configuration
+
+With glab v1.135.0+, `no_minder_prompt` (default false) and hidden `minder_prompt_snoozed_at` live in global configuration: local values are ignored and unscoped `config set` routes writes globally. `GLAB_NO_MINDER_PROMPT` controls the opt-out; the snooze stores an RFC3339 timestamp for seven days. Never persists the opt-out, while Not now/interruption and uninstall snooze it. This controls setup offers, not consent for managed binaries or transcript uploads. Detected agents must still refer setup to the human.
+
+Use schema names rather than deriving keys from command names: legacy `govern` does not imply accepted `govern_cli_*` keys, and `no_minder_prompt` is separate from `no_prompt`. Unknown keys are rejected by `config set`; hidden state keys need not appear in help. Environment aliases and runtime parsing can differ, as documented below; do not infer `GLAB_` names for every key or assume a schema-listed variable controls every caller.
+
+Source: [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/config/schema.go), [config.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/config/config.go), [config_set.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/config/set/config_set.go), [setupprompt.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/govern/setupprompt/setupprompt.go).
+
 ## Default group scope
 
 Verified against glab v1.134.0 source; this clarification does not raise the commands' earlier compatibility minima. This is a source-backed summary, not a new binary help capture. Historical help retains its original version and normalization.
@@ -50,7 +60,7 @@ per-key environment aliases, scope, and warnings, is in
 - Global behavior: `branch_prefix`, `browser`, `check_update`, `color`, `debug`,
   `display_hyperlinks`, `duo_cli_auto_download`, `duo_cli_auto_run`, `editor`,
   `git_protocol`, `glab_pager`, `glamour_style`, `host`, `no_prompt`,
-  `notify_skill_updates`, `orbit_cli_auto_download`, `orbit_cli_auto_run`,
+  `no_minder_prompt` (glab v1.135.0+), `notify_skill_updates`, `orbit_cli_auto_download`, `orbit_cli_auto_run`,
   `minder_cli_auto_download`, `minder_cli_auto_run` (the Minder pair requires glab v1.132.0 or later),
   `remote_alias`, `show_whats_new`, and `telemetry`.
 - Per-host behavior: `api_host`, `api_protocol`, `artifact_registry_domains`,

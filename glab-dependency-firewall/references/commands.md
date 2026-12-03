@@ -1,5 +1,20 @@
 # glab dependency-firewall command reference
 
+Current complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
+
+## Executable entry points and package matching
+
+Requires glab v1.135.0+. `npx`, `pnpx`, `yarnpkg`, `uvx` and `pip3` select those actual executable names while retaining npm, pnpm, Yarn, uv and pip policy behavior. `python` and `python3` require the literal leading arguments `-m pip`; arbitrary Python scripts, other modules and interpreter options before that prefix are rejected. The prefix is removed for pip option processing and restored for execution. `bundler` is different: it is a spelling alias that still launches `bundle`.
+
+Remaining arguments are forwarded, except pip-family `--proxy` consumption (including pip3 and Python module entry points). Glab flags after these names are not parsed. Use `glab help dependency-firewall python3`, `glab help df npx` and other explicit help-dispatch forms to inspect glab without starting package managers. An execution alias does not limit what the underlying command can run or upload; retain approval for downloads, scripts, code execution and destinations.
+
+npx shares npm user/global npmrc proxy discovery; pnpx shares pnpm's supported environment-only proxy discovery. yarnpkg retains Yarn's version/config restrictions. Pip3 and Python-module forms use the selected executable's virtualenv site config and pip command-section/isolated-mode rules; pipenv does not gain that site lookup. When no manager-specific selector returns an override, the caller leaves the registry transport's proxy intact: HTTPS_PROXY for HTTPS, HTTP_PROXY for HTTP with HTTPS fallback outside CGI, and NO_PROXY exclusions. Empty final pip `--proxy` selects this fallback, not guaranteed direct access. See the [proxy reference](proxy-and-trust.md).
+
+Gem names containing a hyphen before a digit and scoped npm tarballs whose filenames repeat the scope are now parsed for policy checks. Ambiguous gem filenames check all candidate coordinates (up to eight; more fail closed), and repeated npm scope mismatches fail closed. This fixes coordinate extraction; it does not broaden the checked protocols or permit retrying blocked traffic outside the wrapper.
+
+Source: [dfcmd.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/df/dfcmd/dfcmd.go), [pm.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/pm/pm.go), [upstream.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/pm/upstream.go), [upstreampip.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/pm/upstreampip.go), [proxy.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/proxy/proxy.go), [gemmatch.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/proxy/gemmatch.go), [npmmatch.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/proxy/npmmatch.go).
+
+
 ## Outage fallback and Maven alias
 
 Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
