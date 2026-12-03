@@ -9,6 +9,12 @@ Historical captured help and immutable provenance: [command reference](reference
 
 > **Help provenance — capture key `206ebab4f`:** official macOS arm64 release binary, source commit `206ebab4fc3fa590b720d2885ac890c195c46650`; binary archive SHA-256 `905271694af2dd68cc254d9a2f3dae80036e5c752a82ea16dec5220f4bff1de7`. Applies only to adjacent `206ebab4f` markers; complete binary stdout is preserved except trailing spaces/tabs. Historical references retain their own provenance. This attribution is kept inline for single-file exports that omit references and VERSION.
 
+## Registry signing-key transport
+
+The v1.135.0 Artifact Registry apt signing-key client forces TLS verification while keeping the selected host's proxy, CA and client-certificate configuration. This is an internal client option, not a new `glab api` flag or a global change to API TLS settings. Dnf separately refuses `skip_tls_verify`; apt's GitLab credential exchange uses its normal API client before the separately verified registry requests. Confirm both destinations and routes, and preserve TLS checks.
+
+Source: [client.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/api/client.go), [login.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/artifactregistry/login/login.go).
+
 ## Organization routing and agent identification
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.

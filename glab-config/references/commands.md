@@ -1,5 +1,16 @@
 # glab config help
 
+Current complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
+
+## Minder setup-offer configuration
+
+With glab v1.135.0+, `no_minder_prompt` (default false) and hidden `minder_prompt_snoozed_at` live in global configuration: local values are ignored and unscoped `config set` routes writes globally. `GLAB_NO_MINDER_PROMPT` controls the opt-out; the snooze stores an RFC3339 timestamp for seven days. Never persists the opt-out, while Not now/interruption and uninstall snooze it. This controls setup offers, not consent for managed binaries or transcript uploads. Detected agents must still refer setup to the human.
+
+Use schema names rather than deriving keys from command names: legacy `govern` does not imply accepted `govern_cli_*` keys, and `no_minder_prompt` is separate from `no_prompt`. Unknown keys are rejected by `config set`; hidden state keys need not appear in help. Environment aliases and runtime parsing can differ, as documented below; do not infer `GLAB_` names for every key or assume a schema-listed variable controls every caller.
+
+Source: [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/config/schema.go), [config.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/config/config.go), [config_set.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/config/set/config_set.go), [setupprompt.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/govern/setupprompt/setupprompt.go).
+
+
 > **Help provenance — capture key `9b430a11f`:** official macOS arm64 glab v1.130.0; source commit `9b430a11f95ec78d87f19be071d1c381d8803630`; binary archive SHA-256 `5791b652e774e4eca85afba1ebfd9db8498138c3311e0ed0a39d19590311f232`. Adjacent `9b430a11f` markers preserve complete binary stdout except trailing spaces/tabs, including Fang headings and original product spelling. Existing legacy product-spelling normalization remains separately scoped; it is not byte-exact.
 
 > **Help provenance.** An adjacent `help-capture` marker selects its matching key in the list below; an explicit per-block capture label applies only when no marker is present. Historical unmarked notes never override either selector. Keyed captures use checksum-verified official macOS arm64 glab binaries. Complete renderer output is preserved except trailing spaces/tabs: indentation, blank lines, heading/flag casing, product spelling (including `Gitlab`), examples, wrapping, and truncation are unchanged. Unmarked legacy captures retain their individually stated provenance.
