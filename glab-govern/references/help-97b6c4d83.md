@@ -383,7 +383,6 @@
     --silent    Suppress all output. Used when invoked from hooks.
 
 ```
-
 ## glab minder setup-prompt-check
 
 <!-- help-capture: 97b6c4d83:cbc1d8c8392b -->
@@ -743,4 +742,3 @@
     --silent    Suppress all output. Used when invoked from hooks.
 
 ```
-

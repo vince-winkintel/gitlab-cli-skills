@@ -1,5 +1,18 @@
 # glab ci help
 
+## Manual status policy and URL selection
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+`ci status --wait --fail-on-manual blocking` exits 1 when a stopped pipeline has blocking manual jobs (`allow_failure: false`); `all` also fails for optional manual jobs. Without the flag, existing status exit behavior is retained. This is a string choice, not a boolean. The check runs for successful/manual stopped pipelines and lists unrun manual jobs on stderr. Bridge jobs are not listed; an otherwise unexplained blocking manual action still fails. JSON output rejects `--fail-on-manual`, as well as live/wait/compact modes.
+
+`ci status --wait --pipeline-id 12345 -R group/project` or `ci status --wait https://gitlab.example.com/group/project/-/pipelines/12345` pins one pipeline, even if another starts on the branch. `--branch` and `--pipeline-id` are mutually exclusive; a pipeline URL rejects both selectors. URL selection chooses its project and host, so verify the URL/actor before fetching private data. A URL does not authorize trusting an arbitrary host with environment credentials. Missing-pipeline errors identify the selected pipeline/project and print once.
+
+`ci trace https://gitlab.example.com/group/project/-/jobs/12345` selects that job's host/project; it rejects branch/pipeline filters. Numeric IDs select a job directly; branch/pipeline filters apply to interactive/name lookup. Logs can contain secrets; retain the existing disclosure boundaries. Pipeline stage display follows configured stage order, with creation time/ID ordering within stages and fallback when stage configuration cannot be obtained; do not interpret display order as an API schema guarantee.
+
+Source: [status.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/ci/status/status.go), [manual_jobs.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/ci/ciutils/manual_jobs.go), [trace.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/ci/trace/trace.go), [view.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/ci/view/view.go), [pipeline.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/api/pipeline.go), [url_parser.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/cmdutils/url_parser.go).
+
+
 ## Relative list dates and job-script inspection
 
 Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.

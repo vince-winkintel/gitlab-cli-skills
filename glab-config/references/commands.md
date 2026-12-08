@@ -1,6 +1,13 @@
 # glab config help
 
-Current complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
+## OAuth issuing-client metadata
+
+With glab v1.136.0+, `client_id` is optional for self-managed/Dedicated instances providing glab's built-in OAuth application (seeded by GitLab 19.7+). Custom public IDs still override it there. Hidden `oauth2_issuing_client_id` is CLI-managed per-host string state, not a user-settable option: login/refresh tracks the issuing app to keep refresh compatible. Do not manually rewrite it or clear credentials to change application selection. See the auth skill for older-token migration and fallback.
+
+Source: [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/config/schema.go), [config.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/oauth2/config.go).
+
+
+Historical complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
 
 ## Minder setup-offer configuration
 

@@ -324,7 +324,6 @@
     -F --output  Format output as: text, json. (text)
 
 ```
-
 ## glab artifact-registry status
 
 <!-- help-capture: 97b6c4d83:ff25f732fbc1 -->
@@ -366,7 +365,6 @@
     -F --output  Format output as: text, json. (text)
 
 ```
-
 ## glab ar
 
 <!-- help-capture: 97b6c4d83:5244c0472942 -->
@@ -687,7 +685,6 @@
     -F --output  Format output as: text, json. (text)
 
 ```
-
 ## glab ar status
 
 <!-- help-capture: 97b6c4d83:589d601a225b -->
@@ -729,4 +726,3 @@
     -F --output  Format output as: text, json. (text)
 
 ```
-

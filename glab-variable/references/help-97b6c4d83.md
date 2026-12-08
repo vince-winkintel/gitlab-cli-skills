@@ -394,7 +394,6 @@
     -s --scope  The 'environment_scope' of the variable. Options: all (*), or specific environments. (*)
 
 ```
-
 ## glab variable im
 
 <!-- help-capture: 97b6c4d83:4b5560ed206d -->
@@ -597,7 +596,6 @@
     -s --scope  The 'environment_scope' of the variable. Options: all (*), or specific environments. (*)
 
 ```
-
 ## glab var
 
 <!-- help-capture: 97b6c4d83:4d4c367380f6 -->
@@ -1155,7 +1153,6 @@
     -s --scope  The 'environment_scope' of the variable. Options: all (*), or specific environments. (*)
 
 ```
-
 ## glab var remove
 
 <!-- help-capture: 97b6c4d83:16af31dab2da -->
@@ -1191,4 +1188,3 @@
     -s --scope  The 'environment_scope' of the variable. Options: all (*), or specific environments. (*)
 
 ```
-

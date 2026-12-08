@@ -1,6 +1,21 @@
 # glab dependency-firewall command reference
 
-Current complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
+## Build wrappers and isolated pip
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+`mvnw` aliases `maven`, and `gradlew` aliases `gradle`, under both `dependency-firewall` and `df`. These execute the current directory's `mvnw`/`gradlew` (Windows: `mvnw.cmd`/`gradlew.bat`), never PATH or a parent search. They run project code, not a sandbox: approve the script, symlink targets, build files, plugins, downloads and any publication. Help inspection should use `glab help df mvnw` or `glab help df gradlew`, not wrapper execution.
+
+Maven wrappers require Maven 3.9+; recognizable older distribution pins fail before execution, but an unreadable/unrecognized pin is not a verified version check. Script-wrapper curl/wget downloads can be policy-checked as `org.apache.maven:apache-maven`; Java `maven-wrapper.jar` downloads bypass inspection. Gradle distribution downloads pass through the proxy but are not package-checked. Neither wrapper inspects already cached dependencies; prefer a separately approved disposable cache over deleting shared caches.
+
+Gradle routing pins both HTTP/HTTPS proxy host/port and empty `http.nonProxyHosts` on its command line, overriding `gradle.properties`; supported caller proxy arguments are consumed for upstream selection. Do not assume every original argument reaches the child unchanged. With pip `--isolated`, glab replaces caller `--proxy`/`--cert` with its loopback proxy and merged CA path on argv, because pip ignores `PIP_PROXY`/`PIP_CERT` in that mode. Caller proxy secrets must still never be expanded into argv: consuming them later does not erase their exposure in the original glab process arguments. Use protected approved configuration instead.
+
+Maven policy matching includes `.jar`, `.pom`, `.aar`, `.war`, `.ear`, `.zip`, `.tar.gz`, `.tgz`, `.exe`, `.klib`, `.nar`, `.hpi`, and `.jpi`, including timestamped snapshots; signatures/checksums remain excluded. npm registries on localhost are now checked. Human summaries use a boxed title and width-aware CI rendering; parsing should use supported structured data, not box characters. See the proxy/trust reference for actual outbound fallback and wrapper distribution selection.
+
+Source: [maven.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/df/maven/maven.go), [gradle.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/df/gradle/gradle.go), [wrapper.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/wrapper.go), [mavenwrapper.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/mavenwrapper.go), [gradle.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/gradle.go), [pip.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/pip.go), [npm.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/npm.go), [mavenmatch.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/proxy/mavenmatch.go), [summary.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/summary/summary.go).
+
+
+Historical complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
 
 ## Executable entry points and package matching
 

@@ -5,6 +5,15 @@ description: Install and run GitLab Duo CLI through glab in interactive or headl
 
 # glab duo
 
+
+## Intel macOS runtime selection
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+On Intel macOS the managed Duo download selects the x64-baseline artifact, avoiding the newer CPU instruction requirement of the ordinary x64 build. This does not change Apple Silicon selection or authorize a runtime download/install. Use the existing approved runtime setup and version checks; do not work around an older Intel failure by replacing binaries from an unverified source.
+
+Source: [duo.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/binarymgr/binaries/duo.go).
+
 ## Overview
 
 `glab duo` is centered on the GitLab Duo Agent Platform. The current visible command surface exposes `glab duo cli`; the legacy `glab duo ask` command is hidden and deprecated.

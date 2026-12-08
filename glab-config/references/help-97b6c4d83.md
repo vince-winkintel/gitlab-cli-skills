@@ -309,7 +309,6 @@
     GLAB_CONFIG_DIR: Set to a directory path to override the global configuration location.
 
 ```
-
 ## glab conf
 
 <!-- help-capture: 97b6c4d83:154cd4d70769 -->
@@ -615,4 +614,3 @@
     GLAB_CONFIG_DIR: Set to a directory path to override the global configuration location.
 
 ```
-

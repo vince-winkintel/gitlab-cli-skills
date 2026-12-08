@@ -7,6 +7,15 @@ description: Create, view, update, and manage GitLab issues. Use when working wi
 
 Create, view, update, and manage GitLab issues.
 
+
+## Update an existing issue note
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+`glab issue note update <issue-id> <note-id> --message "Corrected comment"` replaces an existing comment body; it does not append a new comment. The experimental command takes the numeric note ID from a link such as `.../-/work_items/1#note_12345`, not a discussion ID. Without `--message`, a terminal opens an editor and noninteractive input reads stdin, for example `glab issue note update 1 12345 < approved-comment.md`. Approve the exact repository, issue, note and replacement text before writing. `--repo` selects the project; normal note creation remains available on the parent command.
+
+Source: [issue_note_create.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/issue/note/issue_note_create.go), [update.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/issue/note/update/update.go).
+
 ## Relative list dates
 
 Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.

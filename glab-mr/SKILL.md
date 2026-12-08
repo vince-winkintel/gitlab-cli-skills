@@ -9,6 +9,17 @@ Create, view, and manage GitLab merge requests.
 
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
+
+## Merge timing and explicit source projects
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+`mr create` and `mr update` accept `--merge-after` with GitLab 17.8+. For example, after approving the MR change, `glab mr update 123 --merge-after 2027-01-15T12:00:00Z` prevents merging before that instant; it neither merges nor schedules an automatic merge by itself. RFC3339 is unambiguous. Date-only and relative values mean the start of that day in the local timezone; require glab v1.136.0+ for this flag. There is no documented clear/reset syntax for it.
+
+For `mr create`, an explicit `--repo`/`GITLAB_REPO` becomes the source too when the local remote is not a fork and the target is not a fork of that source, unless `--head` or an explicit MR target configuration applies. Existing fork workflows remain distinct. Inspect source/target before approving creation or `--push`; a repository override can affect where the branch is pushed. Outside-checkout repository errors print once and suggest `-R` when appropriate. Note and draft-note command documentation clarifies numeric note IDs from comment URLs; this does not add replacement/delete permission.
+
+Source: [mr_create.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/mr/create/mr_create.go), [mr_update.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/mr/update/mr_update.go), [mr_note_update.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/mr/note/mr_note_update.go), [update.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/mr/note/draft/update/update.go).
+
 ## Relative list dates
 
 Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.

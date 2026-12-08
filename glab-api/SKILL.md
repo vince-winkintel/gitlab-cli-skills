@@ -9,6 +9,17 @@ Historical captured help and immutable provenance: [command reference](reference
 
 > **Help provenance — capture key `206ebab4f`:** official macOS arm64 release binary, source commit `206ebab4fc3fa590b720d2885ac890c195c46650`; binary archive SHA-256 `905271694af2dd68cc254d9a2f3dae80036e5c752a82ea16dec5220f4bff1de7`. Applies only to adjacent `206ebab4f` markers; complete binary stdout is preserved except trailing spaces/tabs. Historical references retain their own provenance. This attribution is kept inline for single-file exports that omit references and VERSION.
 
+
+## Rate limits and lazy paging
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+An HTTP 429 with positive `Retry-After` and no `Ratelimit-Reset` now fails promptly instead of repeatedly retrying within the whole rate-limit window. A 429 with `Ratelimit-Reset` retains the rate-limit retry path; this is not a blanket no-retry guarantee. Respect the reported wait and existing retry/idempotency limits rather than adding a tight shell loop. Governance audit batching has its own bounded rate-limit wait behavior.
+
+`glab api` starts its pager at the first response-body write. Network failures and empty responses no longer open an empty pager; an unparsable error body can also leave it unopened. Pager behavior is presentation, not evidence of request success; inspect the exit status. The internal REST API-base-URL option used by CI ID-token exchange is not a new public `glab api` flag.
+
+Source: [client.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/api/client.go), [api.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/api/api.go), [sync.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/govern/audit/sync/sync.go).
+
 ## Registry signing-key transport
 
 The v1.135.0 Artifact Registry apt signing-key client forces TLS verification while keeping the selected host's proxy, CA and client-certificate configuration. This is an internal client option, not a new `glab api` flag or a global change to API TLS settings. Dnf separately refuses `skip_tls_verify`; apt's GitLab credential exchange uses its normal API client before the separately verified registry requests. Confirm both destinations and routes, and preserve TLS checks.

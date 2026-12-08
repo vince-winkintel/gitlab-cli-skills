@@ -1584,7 +1584,6 @@
     --state-dir  Directory for the proxy's runtime state.
 
 ```
-
 ## glab df
 
 <!-- help-capture: 97b6c4d83:bc5cf2881da7 -->
@@ -3165,7 +3164,6 @@
     --state-dir  Directory for the proxy's runtime state.
 
 ```
-
 ## glab dependency-firewall session
 
 <!-- help-capture: 97b6c4d83:3fa3c66ce8c7 -->
@@ -3304,7 +3302,6 @@
     --state-dir  Directory for the proxy's runtime state.
 
 ```
-
 ## glab df session
 
 <!-- help-capture: 97b6c4d83:ec5e2b305395 -->
@@ -3443,4 +3440,3 @@
     --state-dir  Directory for the proxy's runtime state.
 
 ```
-
