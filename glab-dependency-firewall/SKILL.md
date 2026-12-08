@@ -148,7 +148,7 @@ Source: [dfcmd.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a405
 
 Each wrapper first resolves the GitLab project from the current repository and creates a GitLab API client, then obtains that project's Dependency Firewall policy, forwards remaining arguments to the named package-manager binary (except pip proxy options as described above), enforces policy on package traffic, and summarizes the run. Project resolution always runs before the package manager starts. The wrappers use the package manager's existing registry, index, or source configuration rather than rewriting it.
 
-Current glab streams recognized successful package artifacts with a known content length instead of buffering the entire artifact in memory. This covers wheels, crates, tarballs, ZIPs, gems, JARs, WARs, AARs, and NuGet packages by extension or supported binary content type. Unknown-length, transport-decompressed, metadata, and non-success responses still use the buffered path so HTTP framing and headers can be repaired safely. Preserve the package manager's checksum/integrity verification and treat any partial-download error as a failed install.
+Current glab streams recognized successful package artifacts with a known content length instead of buffering the entire artifact in memory. This covers wheels, crates, tarballs, ZIPs, gems, JARs, WARs, AARs, and NuGet packages by extension or supported binary content type; with v1.136.0+, recognized binary extensions also include `.ear`, `.exe`, `.klib`, `.nar`, `.hpi`, and `.jpi`. Unknown-length, transport-decompressed, metadata, and non-success responses still use the buffered path so HTTP framing and headers can be repaired safely. Preserve the package manager's checksum/integrity verification and treat any partial-download error as a failed install.
 
 | glab command | Executable | Example |
 |---|---|---|
@@ -166,6 +166,10 @@ Current glab streams recognized successful package artifacts with a known conten
 | `twine` | `twine` | `glab dependency-firewall twine upload dist/*` |
 | `uv` | `uv` | `glab dependency-firewall uv pip install requests` |
 | `yarn` | `yarn` | `glab dependency-firewall yarn add left-pad` |
+
+The table lists the base wrappers. Additional entry points require v1.135.0+: `npx` → `npx`, `pnpx` → `pnpx`, `yarnpkg` → `yarnpkg`, `uvx` → `uvx`, `pip3` → `pip3`, and `python`/`python3` → that interpreter with the required leading `-m pip`. `bundler` is a spelling alias that still executes `bundle`; v1.134.0+ `mvn` still executes `mvn`. With v1.136.0+, `mvnw` and `gradlew` instead execute the current directory's project scripts (`mvnw.cmd`/`gradlew.bat` on Windows). See the executable-entry-point and build-wrapper sections above for argument handling, version limits, cache gaps, and execution/approval boundaries. Discover wrapper help with `glab help dependency-firewall <entry-point>`, not by executing a package-manager task.
+
+Source for streaming and wrapper selection: [proxy.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/proxy/proxy.go), [dfcmd.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/df/dfcmd/dfcmd.go). Manager-specific sources are linked in the sections above.
 
 Run wrappers inside a Git repository whose GitLab remote identifies the intended project, and verify glab authentication first. Treat a policy block as authoritative; do not retry outside the wrapper merely to bypass the result.
 
@@ -229,7 +233,7 @@ Exit codes:
 
 Treat exit `3` as a policy result, not a transient command failure. Surface the blocked package, version, and reason; do not bypass the policy or rewrite the log. Treat warnings as review input even though they do not fail the command.
 
-Current human-readable summaries use a colored Unicode box when the terminal supports it. Do not parse that presentation format; use exit codes and the underlying log for automation.
+Before v1.136.0, human-readable summaries put the package rows inside a colored Unicode box when the terminal supported it. With v1.136.0+, only the title/count header is boxed; package rows are bullet lines outside it, with reasons on separate lines for CI wrapping. Do not parse either presentation format; use exit codes and the underlying log for automation. See the pinned [summary renderer](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/summary/summary.go).
 
 ## Troubleshooting
 

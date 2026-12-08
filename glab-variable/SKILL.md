@@ -5,7 +5,7 @@ description: Manage CI/CD variables at project and group level including create,
 
 # glab variable
 
-Current complete help: [v1.135.0 parent, subcommand and alias captures](references/help-97b6c4d83.md). Historical captures below retain their original provenance.
+Historical complete help: [v1.135.0 parent, subcommand and alias captures](references/help-97b6c4d83.md). Historical captures below retain their original provenance.
 
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
@@ -107,4 +107,4 @@ Masking and hiding are server-enforced properties, not substitutes for least pri
 
 ## Subcommands
 
-See [historical command help](references/help-206ebab4f.md) for captured `--help` output. Earlier captures remain in [the historical reference](references/commands.md).
+See [complete v1.135.0 command help](references/help-97b6c4d83.md) for the newest retained captured `--help` output, including shell export formats. This is a historical capture, not v1.136.0 binary verification. Earlier captures remain in [the 206ebab4f help](references/help-206ebab4f.md) and [the historical command reference](references/commands.md).

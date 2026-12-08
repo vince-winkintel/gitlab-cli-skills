@@ -45,7 +45,7 @@ Non-TTY table padding can align cells without a terminal-width cap; an explicit 
 
 For glab v1.136.0+ GOAUTH and CI ID-token acquisition, use `glab-artifact-registry`; for built-in self-managed OAuth (GitLab 19.7+), use `glab-auth`. The CI skill covers explicit pipeline/job URLs and manual status exit policy; issue/MR skills cover note replacement and merge timing. Dependency Firewall documents Maven/Gradle project scripts and isolated pip routing. Minder policy snapshot/matcher and per-job registry cache code are internal groundwork, not active enforcement or credential reuse. Existing security and approval boundaries remain unchanged. Boolean flags now complete `true`/`false`; outside-repository diagnostics can suggest `-R`. Snap packaging configures Git's staged helpers/templates; it adds no new CLI workflow or installation authorization.
 
-Source: [root.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/root.go), [errors.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/cmdutils/errors.go), [snapcraft.yaml](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/snap/snapcraft.yaml).
+Source: [root.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/root.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/cmdutils/factory.go), [snapcraft.yaml](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/snap/snapcraft.yaml).
 
 
 ## Quick start

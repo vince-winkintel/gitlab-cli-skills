@@ -17,7 +17,7 @@ Source: [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0
 
 ## Minder setup-offer configuration
 
-With glab v1.135.0+, `no_minder_prompt` (default false) and hidden `minder_prompt_snoozed_at` live in global configuration: local values are ignored and unscoped `config set` routes writes globally. `GLAB_NO_MINDER_PROMPT` controls the opt-out; the snooze stores an RFC3339 timestamp for seven days. Never persists the opt-out, while Not now/interruption and uninstall snooze it. This controls setup offers, not consent for managed binaries or transcript uploads. Detected agents must still refer setup to the human.
+With glab v1.135.0+, `no_minder_prompt` (default false) and hidden `minder_prompt_snoozed_at` live in global configuration: local values are ignored and unscoped `config set` routes writes globally. `GLAB_NO_MINDER_PROMPT` controls the opt-out; the snooze stores an RFC3339 timestamp for seven days. Answering `Never` persists global `no_minder_prompt=true`; `Not now`, an interrupted prompt, or `glab minder setup --uninstall` snoozes the offer for seven days. If saving `Never` fails, glab reports the failure and the seven-day snooze remains. This controls setup offers, not consent for managed binaries or transcript uploads. Detected agents must still refer setup to the human.
 
 Use schema names rather than deriving keys from command names: legacy `govern` does not imply accepted `govern_cli_*` keys, and `no_minder_prompt` is separate from `no_prompt`. Unknown keys are rejected by `config set`; hidden state keys need not appear in help. Environment aliases and runtime parsing can differ, as documented below; do not infer `GLAB_` names for every key or assume a schema-listed variable controls every caller.
 
