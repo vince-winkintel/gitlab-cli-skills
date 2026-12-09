@@ -10,6 +10,13 @@ Historical complete help: [v1.135.0 parent, subcommand and alias captures](refer
 Exchange the active GitLab credential for a short-lived Artifact Registry access token. The command group also accepts the `glab ar` alias. This command group is experimental; verify live help and the target GitLab instance before using it in durable automation.
 
 
+## Credential-path HTTP diagnostics
+
+With glab v1.137.0+, HTTP debug output is passed explicitly from the command factory into login, Artifact Registry token exchange, apt signing-key and Docker credential-helper clients, including refresh requests. `GLAB_DEBUG_HTTP` still selects CLI stderr diagnostics; the refactor adds no stronger redaction or permission to log secrets. Keep it disabled during token issuance and protected handoffs. Existing identity precedence, verified apt key transport, credential persistence and actual apt/dnf writes versus printed recipes remain unchanged.
+
+Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/artifactregistry/login/login.go), [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/docker.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/cmdutils/factory.go).
+
+
 ## GOAUTH and CI token acquisition
 
 Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.

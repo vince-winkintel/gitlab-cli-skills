@@ -1,5 +1,21 @@
 # glab auth subcommands
 
+## Credential-path HTTP diagnostics
+
+With glab v1.137.0+, HTTP debug output is passed explicitly from the command factory into login, Artifact Registry token exchange, apt signing-key and Docker credential-helper clients, including refresh requests. `GLAB_DEBUG_HTTP` still selects CLI stderr diagnostics; the refactor adds no stronger redaction or permission to log secrets. Keep it disabled during token issuance and protected handoffs. Existing identity precedence, verified apt key transport, credential persistence and actual apt/dnf writes versus printed recipes remain unchanged.
+
+Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/artifactregistry/login/login.go), [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/docker.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/cmdutils/factory.go).
+
+
+## Login with redirected stdin
+
+Requires glab v1.137.0+. Login is interactive only when stdin is a terminal and prompting is enabled (including terminal output requirements). A pipe or `/dev/null` therefore disables login questions even when output remains a terminal. Supply an explicit authentication mode: `--stdin`, `--token`, `--job-token`, `--web` or `--device`; environment credentials alone do not satisfy this mode check. Prefer an approved protected token file redirected into `--stdin`; glab trims surrounding whitespace and now rejects an empty/whitespace-only token before login. Avoid `--token "$TOKEN"`: the shell expands the secret into argv before glab can handle it.
+
+Explicit `--web`/`--device` can still start authorization with nonterminal stdin; this does not grant consent or make browser/device authorization unattended. Supply the approved hostname and needed flags rather than relying on questions. Successful login still persists credentials and selected configuration, and an explicitly requested Git credential helper changes global Git config. The existing automatic default-host rule still applies; otherwise a printed `config set --global host ...` suggestion is not an executed write. Older-compatible stdin examples below remain valid.
+
+Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/login/login.go), [iostreams.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/iostreams/iostreams.go).
+
+
 ## Built-in OAuth on self-managed and Dedicated
 
 Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.

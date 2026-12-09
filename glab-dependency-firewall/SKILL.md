@@ -12,6 +12,24 @@ Check package URLs, run supported package managers through GitLab Dependency Fir
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
 
+## Manager-specific job-proxy routing
+
+Requires glab v1.137.0+. The job daemon resolves npm, Yarn, pip and Cargo outbound proxy settings from the caller's original environment and supported user/global configuration before start prints replacement exports. Project proxy files are ignored. Separate loopback listeners share the inspection CA, matcher, policy checks and verdicts while cloning upstream transports (including HTTPS-proxy client-certificate handling); there is no new isolation boundary.
+
+| Job routing family | Upstream selection and fallback |
+| --- | --- |
+| `npm_config_*` | npm settings; shared by npm, pnpm, node-gyp under npm and Yarn Classic's npm fallback. |
+| `yarn_*` | Yarn settings; if normal resolution finds none, try Berry `httpsProxy` in `~/.yarnrc.yml` for jobs that run a subdirectory's Yarn 2+. This fallback preserves `NO_PROXY` and is disabled by any case-insensitive `YARN_HTTPS_PROXY` environment entry, even empty. |
+| `PIP_PROXY` | pip settings as for `install`, including `[install]` over `[global]`; this is not selection for each actual later subcommand. |
+| `CARGO_HTTP_PROXY` | Cargo environment/user configuration and supported Git proxy fallback. |
+
+A route equivalent to the original environment needs no separate listener. Absent overrides keep the default transport: `HTTPS_PROXY`, `HTTP_PROXY` (plain HTTP can fall back to HTTPS proxy outside CGI), and `NO_PROXY`; absence is not direct routing. A manager's explicit empty/direct setting is distinct and can override that fallback. Settings read/parse failures warn and use the default listener so unrelated managers can continue; listener-start failures fail startup. Supported manager exclusions still apply. Maven/Gradle retain the default job listener and existing generated routing/trust configuration, not per-command distribution-aware proxy selection.
+
+`start` clears stale listener/notice state, launches the daemon, installs the inspection CA into system trust and writes trust/configuration files; it then prints shell exports. Printing does not set the caller shell: only the separately approved shell evaluation applies them. `listeners.json` and `notices.txt` precede the readiness address file; manager-routing notices also appear on start's stderr, while existing JVM trust-import diagnostics can remain daemon-log-only. Startup failure can leave a daemon or trust/configuration changes, so verify cleanup. Root/system trust, executable paths and writable ancestors require the same explicit scope as before. Do not expand proxy passwords into argv or treat untrusted project files as approved user/global proxy configuration.
+
+Source: [groups.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/session/groups.go), [serve.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/session/serve.go), [env.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/session/env.go), [upstream.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/pm/upstream.go), [proxy.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/proxy/proxy.go), [start.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/df/jobproxy/start/start.go).
+
+
 ## Build wrappers and isolated pip
 
 Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.

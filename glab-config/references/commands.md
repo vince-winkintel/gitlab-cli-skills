@@ -1,5 +1,14 @@
 # glab config help
 
+## Unified global-only program settings
+
+The v1.137.0 source folds the internal `RunsProgram` classification into `GlobalOnly`. It preserves the v1.133.0+ restriction: repository-local `editor` (including aliases), `browser`, `glab_pager` and managed binary paths cannot select executables; reads skip local values and `config set` routes these settings to global configuration. This refactor does not raise that compatibility minimum or make environment/global executable values trusted.
+
+Inside a repository, an implicit global write now uses the common “always stored in the global configuration” notice. Outside a repository there is no routing warning; an absent warning does not mean a local write. Host-scoped/explicit-global validation, environment fallback, existing managed-state keys and approval for persistent executable selections remain unchanged.
+
+Source: [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/config/schema.go), [config.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/config/config.go), [config_set.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/config/set/config_set.go).
+
+
 ## OAuth issuing-client metadata
 
 With glab v1.136.0+, `client_id` is optional for self-managed/Dedicated instances providing glab's built-in OAuth application (seeded by GitLab 19.7+). Custom public IDs still override it there. Hidden `oauth2_issuing_client_id` is CLI-managed per-host string state, not a user-settable option: login/refresh tracks the issuing app to keep refresh compatible. Do not manually rewrite it or clear credentials to change application selection. See the auth skill for older-token migration and fallback.

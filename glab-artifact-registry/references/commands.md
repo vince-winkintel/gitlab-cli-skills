@@ -1,5 +1,12 @@
 # glab artifact-registry command reference
 
+## Credential-path HTTP diagnostics
+
+With glab v1.137.0+, HTTP debug output is passed explicitly from the command factory into login, Artifact Registry token exchange, apt signing-key and Docker credential-helper clients, including refresh requests. `GLAB_DEBUG_HTTP` still selects CLI stderr diagnostics; the refactor adds no stronger redaction or permission to log secrets. Keep it disabled during token issuance and protected handoffs. Existing identity precedence, verified apt key transport, credential persistence and actual apt/dnf writes versus printed recipes remain unchanged.
+
+Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/artifactregistry/login/login.go), [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/docker.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/cmdutils/factory.go).
+
+
 ## CI exported tokens and build attribution
 
 With glab v1.136.0+, `get-token` and every login except Docker/dnf prefer usable `ARTIFACT_CENTRAL_TOKEN`, then exchange `ARTIFACT_CENTRAL_ID_TOKEN`, then on eligible ID-exchange failure warn and exchange `CI_JOB_TOKEN` without build attribution. Without an ID token, or when its endpoint cannot be used, non-strict mode uses the legacy credential client; it is not an unconditional CI_JOB_TOKEN path. In v1.135.0 this helper existed internally but these commands did not call it.
