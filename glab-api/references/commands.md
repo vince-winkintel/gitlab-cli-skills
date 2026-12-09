@@ -1,5 +1,29 @@
 # glab api command reference
 
+## Injected HTTP debug output
+
+With glab v1.137.0+, the command factory reads `GLAB_DEBUG_HTTP` and injects its stderr writer into API clients. A nil writer disables HTTP dumps; low-level client construction no longer independently reads that variable or writes process-global stderr. This is an internal refactor, not a new public flag or expanded redaction guarantee. Normal CLI debugging still uses stderr and retains narrow redaction filters, not a guarantee that dumps are safe to share.
+
+Injection is propagated through REST/GraphQL, repository resolution, GitLab.com clients, unauthenticated login checks, Artifact Registry ID-token exchange/get-token/login, verified apt key requests and Docker credential-helper/refresh clients. Their credential, TLS, same-host redirect and environment-token restrictions remain; keep HTTP debugging disabled for credential-producing flows. This does not unify retry semantics: `glab api` still uses raw HTTP without automatic failed-request retries, while shared client-go requests use their separate retry policy.
+
+Source: [client.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/api/client.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/cmdutils/factory.go), [idtoken.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/api/artifactregistry/idtoken.go), [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/artifactregistry/login/login.go), [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/docker.go), [artifact_registry.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/artifact_registry.go).
+
+
+## HTTP debug redaction limits
+
+`GLAB_DEBUG_HTTP` redacts selected request headers, credential query parameters, and recognized fields in JSON/form request and response bodies. JSON fields are the exact names `token`, `access_token`, `refresh_token`, `id_token`, `runners_token`, `device_code`, `private_token`, and `job_token`; forms and query strings also cover `code`, `code_verifier`, and `client_secret`. This is a narrow field filter: unknown or differently cased keys, plain text, malformed/unparsed content, response headers, and other sensitive payloads may remain. The real API response and normal command stdout are unchanged and can still contain secrets. Keep debugging disabled during token issuance/rotation and protected handoffs; do not treat a debug dump as safe to paste or upload.
+
+## Rate limits and lazy paging
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+The shared GitLab client-go client fails promptly on HTTP 429 with positive `Retry-After` and no `Ratelimit-Reset`, instead of repeatedly retrying within the whole rate-limit window. A 429 with `Ratelimit-Reset` retains that client's rate-limit retry path. This policy does not govern `glab api`: it uses the raw HTTP client and does not automatically retry failed requests, including 429 responses. It only reports the rate-limit wait when available. Respect the reported wait, verify resource state before repeating an approved mutation, and do not add a tight shell loop. Governance audit batching has its own bounded rate-limit wait behavior.
+
+`glab api` starts its pager at the first response-body write. Network failures and empty responses no longer open an empty pager; an unparsable error body can also leave it unopened. Pager behavior is presentation, not evidence of request success; inspect the exit status. The internal REST API-base-URL option used by CI ID-token exchange is not a new public `glab api` flag.
+
+Source: [client.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/api/client.go), [http.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/api/http.go), [api.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/api/api.go), [sync.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/govern/audit/sync/sync.go).
+
+
 > **Help provenance — capture key `9b430a11f`:** official macOS arm64 glab v1.130.0; source commit `9b430a11f95ec78d87f19be071d1c381d8803630`; binary archive SHA-256 `5791b652e774e4eca85afba1ebfd9db8498138c3311e0ed0a39d19590311f232`. Adjacent `9b430a11f` markers preserve complete binary stdout except trailing spaces/tabs, including Fang headings and original product spelling. Existing legacy product-spelling normalization remains separately scoped; it is not byte-exact.
 
 

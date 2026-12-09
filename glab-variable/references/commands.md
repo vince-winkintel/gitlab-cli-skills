@@ -1,5 +1,16 @@
 # glab variable help
 
+Historical complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
+
+## Shell export formats
+
+With glab v1.135.0+, project and group `export --output env` and `--output export` use literal shell quoting. Values containing anything outside ASCII letters/digits and `_./-` are single-quoted, with quote/backslash handling for POSIX shells and fish. Empty strings, newlines and shell substitutions remain data. Selected keys are validated before any assignments are printed: they must also be valid shell names (`[A-Za-z_][A-Za-z0-9_]*`); a GitLab-valid leading digit is rejected. Use JSON for keys not representable as shell assignments.
+
+`env` means shell-source syntax, not Docker `--env-file` or systemd EnvironmentFile syntax: those consumers can retain quotes or split multiline values differently. Do not automatically evaluate or source an export. Quoting prevents value expansion during assignment but does not make variables such as PATH, BASH_ENV or LD_PRELOAD trustworthy; they affect later execution. Approve the project/group maintainers, destination and use, and keep exports private. JSON remains the default and the import interchange format. Older captured export help predates these quoting rules.
+
+Source: [export.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/variable/export/export.go), [shellquote.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/text/shellquote.go).
+
+
 > Capture key `d43ccacec`: checksum-verified macOS arm64 release binary, source commit `d43ccacecb043b0c060dd13224cf993140db6c2b`, binary archive SHA-256 `04aad4d989d98cb030318e09359f02e0ba2637ede682ec0dee1f5974dedd44c1`. Marked help preserves all renderer output except trailing spaces/tabs; unmarked blocks retain their stated older provenance.
 
 > Help output captured from `glab variable --help` and its subcommands.

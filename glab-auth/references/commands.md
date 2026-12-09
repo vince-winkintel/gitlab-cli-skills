@@ -1,5 +1,34 @@
 # glab auth subcommands
 
+## Credential-path HTTP diagnostics
+
+With glab v1.137.0+, HTTP debug output is passed explicitly from the command factory into login, Artifact Registry token exchange, apt signing-key and Docker credential-helper clients, including refresh requests. `GLAB_DEBUG_HTTP` still selects CLI stderr diagnostics; the refactor adds no stronger redaction or permission to log secrets. Keep it disabled during token issuance and protected handoffs. Existing identity precedence, verified apt key transport, credential persistence and actual apt/dnf writes versus printed recipes remain unchanged.
+
+Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/artifactregistry/login/login.go), [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/docker.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/cmdutils/factory.go).
+
+
+## Login with redirected stdin
+
+Requires glab v1.137.0+. Login is interactive only when stdin is a terminal and prompting is enabled (including terminal output requirements). A pipe or `/dev/null` therefore disables login questions even when output remains a terminal. Supply an explicit authentication mode: `--stdin`, `--token`, `--job-token`, `--web` or `--device`; environment credentials alone do not satisfy this mode check. Prefer an approved protected token file redirected into `--stdin`; glab trims surrounding whitespace and now rejects an empty/whitespace-only token before login. Avoid `--token "$TOKEN"`: the shell expands the secret into argv before glab can handle it.
+
+Explicit `--web`/`--device` can still start authorization with nonterminal stdin; this does not grant consent or make browser/device authorization unattended. Supply the approved hostname and needed flags rather than relying on questions. Successful login still persists credentials and selected configuration, and an explicitly requested Git credential helper changes global Git config. The existing automatic default-host rule still applies; otherwise a printed `config set --global host ...` suggestion is not an executed write. Older-compatible stdin examples below remain valid.
+
+Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/login/login.go), [iostreams.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/iostreams/iostreams.go).
+
+
+## Built-in OAuth on self-managed and Dedicated
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+Self-managed/Dedicated login uses the configured public `client_id` (including `GITLAB_CLIENT_ID`) when present, otherwise glab's built-in application ID. GitLab seeds that application from 19.7; older instances or removed/restricted applications still need an approved custom application. GitLab.com always uses the built-in ID. `glab auth login --hostname gitlab.example.com --web` therefore needs no preliminary config write on a compatible instance.
+
+A detected built-in `invalid_client` or token-endpoint `invalid_scope` refusal can offer one interactive retry with a custom Application ID. Browser-rendered scope errors cannot always be detected; device-grant/endpoint availability has separate diagnostics. Printing registration instructions only prints a recipe and exits; it does not register an app or persist credentials. Use the public ID, never the application secret. A pasted ID is saved only after successful authorization.
+
+Login/refresh stores `oauth2_issuing_client_id` with the OAuth credential fields so future refresh uses the issuing app even after the configured default changes. Older self-managed credentials without this field require their original configured ID or reauthentication; they never silently switch to the built-in app. Config/credential writes still need the established authorization and protected storage.
+
+Source: [config.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/oauth2/config.go), [oauth2.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/oauth2/oauth2.go), [device.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/oauth2/device.go), [token_source.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/oauth2/token_source.go), [auth_fields.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/auth/authutils/auth_fields.go).
+
+
 > **Help provenance.** An adjacent `help-capture` marker selects only its matching key below; an explicit per-block capture label applies only when no marker is present. Historical unmarked notes never override either selector. Keyed captures use checksum-verified official macOS arm64 glab binaries. Complete renderer output is preserved except trailing spaces/tabs: indentation, blank lines, heading/flag casing, product spelling (including `Gitlab`), examples, wrapping, and truncation are unchanged. Unmarked legacy captures retain the scoped normalization and older-version guidance stated below.
 >
 > - `2e352a17e`: source commit `2e352a17e7e00bef420b0f38e0ce9ab4e1a38e5d`; archive SHA-256 `017b14c9bb8d54ba1ea2007607f86dbde0352ad8dea566e2647e9c1bae86bcac`.

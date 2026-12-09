@@ -5,9 +5,44 @@ description: Check package URLs against GitLab Dependency Firewall, run supporte
 
 # glab dependency-firewall
 
+Historical complete help: [v1.135.0 parent, subcommand and alias captures](references/help-97b6c4d83.md). Historical captures below retain their original provenance.
+
 Check package URLs, run supported package managers through GitLab Dependency Firewall, and inspect recorded activity. This command group is beta. Confirm availability before relying on it in durable automation.
 
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
+
+
+## Manager-specific job-proxy routing
+
+Requires glab v1.137.0+. The job daemon resolves npm, Yarn, pip and Cargo outbound proxy settings from the caller's original environment and supported user/global configuration before start prints replacement exports. Project proxy files are ignored. Separate loopback listeners share the inspection CA, matcher, policy checks and verdicts while cloning upstream transports (including HTTPS-proxy client-certificate handling); there is no new isolation boundary.
+
+| Job routing family | Upstream selection and fallback |
+| --- | --- |
+| `npm_config_*` | npm settings; shared by npm, pnpm, node-gyp under npm and Yarn Classic's npm fallback. |
+| `yarn_*` | Yarn settings; if normal resolution finds none, try Berry `httpsProxy` in `~/.yarnrc.yml` for jobs that run a subdirectory's Yarn 2+. This fallback preserves `NO_PROXY` and is disabled by any case-insensitive `YARN_HTTPS_PROXY` environment entry, even empty. |
+| `PIP_PROXY` | pip settings as for `install`, including `[install]` over `[global]`; this is not selection for each actual later subcommand. |
+| `CARGO_HTTP_PROXY` | Cargo environment/user configuration and supported Git proxy fallback. |
+
+A route equivalent to the original environment needs no separate listener. Absent overrides keep the default transport: `HTTPS_PROXY`, `HTTP_PROXY` (plain HTTP can fall back to HTTPS proxy outside CGI), and `NO_PROXY`; absence is not direct routing. A manager's explicit empty/direct setting is distinct and can override that fallback. Settings read/parse failures warn and use the default listener so unrelated managers can continue; listener-start failures fail startup. Supported manager exclusions still apply. Maven/Gradle retain the default job listener and existing generated routing/trust configuration, not per-command distribution-aware proxy selection.
+
+`start` clears stale listener/notice state, launches the daemon, installs the inspection CA into system trust and writes trust/configuration files; it then prints shell exports. Printing does not set the caller shell: only the separately approved shell evaluation applies them. `listeners.json` and `notices.txt` precede the readiness address file; manager-routing notices also appear on start's stderr, while existing JVM trust-import diagnostics can remain daemon-log-only. Startup failure can leave a daemon or trust/configuration changes, so verify cleanup. Root/system trust, executable paths and writable ancestors require the same explicit scope as before. Do not expand proxy passwords into argv or treat untrusted project files as approved user/global proxy configuration.
+
+Source: [groups.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/session/groups.go), [serve.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/session/serve.go), [env.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/session/env.go), [upstream.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/pm/upstream.go), [proxy.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/dependencyfirewall/proxy/proxy.go), [start.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/df/jobproxy/start/start.go).
+
+
+## Build wrappers and isolated pip
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+`mvnw` aliases `maven`, and `gradlew` aliases `gradle`, under both `dependency-firewall` and `df`. These execute the current directory's `mvnw`/`gradlew` (Windows: `mvnw.cmd`/`gradlew.bat`), never PATH or a parent search. They run project code, not a sandbox: approve the script, symlink targets, build files, plugins, downloads and any publication. Help inspection should use `glab help df mvnw` or `glab help df gradlew`, not wrapper execution.
+
+Maven wrappers require Maven 3.9+; recognizable older distribution pins fail before execution, but an unreadable/unrecognized pin is not a verified version check. Script-wrapper curl/wget downloads can be policy-checked as `org.apache.maven:apache-maven`; Java `maven-wrapper.jar` downloads bypass inspection. Gradle distribution downloads pass through the proxy but are not package-checked. Neither wrapper inspects already cached dependencies; prefer a separately approved disposable cache over deleting shared caches.
+
+Gradle routing pins both HTTP/HTTPS proxy host/port and empty `http.nonProxyHosts` on its command line, overriding `gradle.properties`; supported caller proxy arguments are consumed for upstream selection. Do not assume every original argument reaches the child unchanged. With pip `--isolated`, glab replaces caller `--proxy`/`--cert` with its loopback proxy and merged CA path on argv, because pip ignores `PIP_PROXY`/`PIP_CERT` in that mode. Caller proxy secrets must still never be expanded into argv: consuming them later does not erase their exposure in the original glab process arguments. Use protected approved configuration instead.
+
+Maven policy matching includes `.jar`, `.pom`, `.aar`, `.war`, `.ear`, `.zip`, `.tar.gz`, `.tgz`, `.exe`, `.klib`, `.nar`, `.hpi`, and `.jpi`, including timestamped snapshots; signatures/checksums remain excluded. npm registries on localhost are now checked. Human summaries use a boxed title and width-aware CI rendering; parsing should use supported structured data, not box characters. See the proxy/trust reference for actual outbound fallback and wrapper distribution selection.
+
+Source: [maven.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/df/maven/maven.go), [gradle.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/df/gradle/gradle.go), [wrapper.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/wrapper.go), [mavenwrapper.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/mavenwrapper.go), [gradle.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/gradle.go), [pip.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/pip.go), [npm.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/pm/npm.go), [mavenmatch.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/proxy/mavenmatch.go), [summary.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/summary/summary.go).
 
 ## Outage fallback and Maven alias
 
@@ -115,11 +150,23 @@ glab dependency-firewall package pkg:golang/github.com/BurntSushi/toml@v1.4.0
 
 The supported PURL types are `npm`, `pypi`, `maven`, `gem`, `nuget`, `cargo`, and `golang`, and the PURL must include a version. Exit `0` means allowed, warned, or the Dependency Firewall is not evaluating the project. Check for the output line ending `the Dependency Firewall is not evaluating this project; allowing.`; zero alone does not prove GitLab checked the package or approved it under policy. Exit `1` means an invalid or versionless PURL, unresolved project or credentials, or a failed request to GitLab. Exit `3` means blocked. Treat a warning as review input even though it exits zero, and treat exit `3` as a policy result rather than retrying around it. This command does not write `.gitlab/df/ci-log.json`, so its result does not appear in `ci-summary`.
 
+## Executable entry points and package matching
+
+Requires glab v1.135.0+. `npx`, `pnpx`, `yarnpkg`, `uvx` and `pip3` select those actual executable names while retaining npm, pnpm, Yarn, uv and pip policy behavior. `python` and `python3` require the literal leading arguments `-m pip`; arbitrary Python scripts, other modules and interpreter options before that prefix are rejected. The prefix is removed for pip option processing and restored for execution. `bundler` is different: it is a spelling alias that still launches `bundle`.
+
+Remaining arguments are forwarded, except pip-family `--proxy` consumption (including pip3 and Python module entry points). Glab flags after these names are not parsed. Use `glab help dependency-firewall python3`, `glab help df npx` and other explicit help-dispatch forms to inspect glab without starting package managers. An execution alias does not limit what the underlying command can run or upload; retain approval for downloads, scripts, code execution and destinations.
+
+npx shares npm user/global npmrc proxy discovery; pnpx shares pnpm's supported environment-only proxy discovery. yarnpkg retains Yarn's version/config restrictions. Pip3 and Python-module forms use the selected executable's virtualenv site config and pip command-section/isolated-mode rules; pipenv does not gain that site lookup. When no manager-specific selector returns an override, the caller leaves the registry transport's proxy intact: HTTPS_PROXY for HTTPS, HTTP_PROXY for HTTP with HTTPS fallback outside CGI, and NO_PROXY exclusions. Empty final pip `--proxy` selects this fallback, not guaranteed direct access. See the [proxy reference](references/proxy-and-trust.md).
+
+Gem names containing a hyphen before a digit and scoped npm tarballs whose filenames repeat the scope are now parsed for policy checks. Ambiguous gem filenames check all candidate coordinates (up to eight; more fail closed), and repeated npm scope mismatches fail closed. This fixes coordinate extraction; it does not broaden the checked protocols or permit retrying blocked traffic outside the wrapper.
+
+Source: [dfcmd.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/df/dfcmd/dfcmd.go), [pm.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/pm/pm.go), [upstream.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/pm/upstream.go), [upstreampip.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/pm/upstreampip.go), [proxy.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/proxy/proxy.go), [gemmatch.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/proxy/gemmatch.go), [npmmatch.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/dependencyfirewall/proxy/npmmatch.go).
+
 ## Supported wrappers
 
 Each wrapper first resolves the GitLab project from the current repository and creates a GitLab API client, then obtains that project's Dependency Firewall policy, forwards remaining arguments to the named package-manager binary (except pip proxy options as described above), enforces policy on package traffic, and summarizes the run. Project resolution always runs before the package manager starts. The wrappers use the package manager's existing registry, index, or source configuration rather than rewriting it.
 
-Current glab streams recognized successful package artifacts with a known content length instead of buffering the entire artifact in memory. This covers wheels, crates, tarballs, ZIPs, gems, JARs, WARs, AARs, and NuGet packages by extension or supported binary content type. Unknown-length, transport-decompressed, metadata, and non-success responses still use the buffered path so HTTP framing and headers can be repaired safely. Preserve the package manager's checksum/integrity verification and treat any partial-download error as a failed install.
+Current glab streams recognized successful package artifacts with a known content length instead of buffering the entire artifact in memory. This covers wheels, crates, tarballs, ZIPs, gems, JARs, WARs, AARs, and NuGet packages by extension or supported binary content type; with v1.136.0+, recognized binary extensions also include `.ear`, `.exe`, `.klib`, `.nar`, `.hpi`, and `.jpi`. Unknown-length, transport-decompressed, metadata, and non-success responses still use the buffered path so HTTP framing and headers can be repaired safely. Preserve the package manager's checksum/integrity verification and treat any partial-download error as a failed install.
 
 | glab command | Executable | Example |
 |---|---|---|
@@ -138,6 +185,10 @@ Current glab streams recognized successful package artifacts with a known conten
 | `uv` | `uv` | `glab dependency-firewall uv pip install requests` |
 | `yarn` | `yarn` | `glab dependency-firewall yarn add left-pad` |
 
+The table lists the base wrappers. Additional entry points require v1.135.0+: `npx` → `npx`, `pnpx` → `pnpx`, `yarnpkg` → `yarnpkg`, `uvx` → `uvx`, `pip3` → `pip3`, and `python`/`python3` → that interpreter with the required leading `-m pip`. `bundler` is a spelling alias that still executes `bundle`; v1.134.0+ `mvn` still executes `mvn`. With v1.136.0+, `mvnw` and `gradlew` instead execute the current directory's project scripts (`mvnw.cmd`/`gradlew.bat` on Windows). See the executable-entry-point and build-wrapper sections above for argument handling, version limits, cache gaps, and execution/approval boundaries. Discover wrapper help with `glab help dependency-firewall <entry-point>`, not by executing a package-manager task.
+
+Source for streaming and wrapper selection: [proxy.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/proxy/proxy.go), [dfcmd.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/df/dfcmd/dfcmd.go). Manager-specific sources are linked in the sections above.
+
 Run wrappers inside a Git repository whose GitLab remote identifies the intended project, and verify glab authentication first. Treat a policy block as authoritative; do not retry outside the wrapper merely to bypass the result.
 
 ## Unparseable package traffic
@@ -148,7 +199,7 @@ Metadata, indexes, and sidecar requests classified as out of scope still pass th
 
 ## Wrapper help
 
-Everything after the wrapper name is forwarded verbatim to the package manager, except that with glab v1.132.0 or later the pip wrapper consumes and removes pip's `--proxy` options (including supported abbreviations and `=value` forms) as described above. Wrapper commands use `DisableFlagParsing`, so glab flags such as `-h`, `-R`, `--repo`, or `--hostname` are not parsed there. Project resolution and GitLab API-client creation still run first; outside a GitLab-remote repository or valid auth context, `glab dependency-firewall <wrapper> --help` fails before the package manager can show help.
+After the required `-m pip` prefix for Python entry points, remaining arguments after the wrapper name are forwarded verbatim to the package manager, except that with glab v1.132.0 or later the pip wrapper (including v1.135.0+ pip3/Python entry points) consumes and removes pip's `--proxy` options (including supported abbreviations and `=value` forms) as described above. With v1.136.0+, isolated pip also receives generated proxy/CA arguments and Gradle proxy properties are consumed and pinned as described in the build-wrapper section. Wrapper commands use `DisableFlagParsing`, so glab flags such as `-h`, `-R`, `--repo`, or `--hostname` are not parsed there. Project resolution and GitLab API-client creation still run first; outside a GitLab-remote repository or valid auth context, `glab dependency-firewall <wrapper> --help` fails before the package manager can show help.
 
 ```bash
 # Parent command and supported wrappers
@@ -200,7 +251,7 @@ Exit codes:
 
 Treat exit `3` as a policy result, not a transient command failure. Surface the blocked package, version, and reason; do not bypass the policy or rewrite the log. Treat warnings as review input even though they do not fail the command.
 
-Current human-readable summaries use a colored Unicode box when the terminal supports it. Do not parse that presentation format; use exit codes and the underlying log for automation.
+Before v1.136.0, human-readable summaries put the package rows inside a colored Unicode box when the terminal supported it. With v1.136.0+, only the title/count header is boxed; package rows are bullet lines outside it, with reasons on separate lines for CI wrapping. Do not parse either presentation format; use exit codes and the underlying log for automation. See the pinned [summary renderer](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/dependencyfirewall/summary/summary.go).
 
 ## Troubleshooting
 

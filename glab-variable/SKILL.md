@@ -5,7 +5,9 @@ description: Manage CI/CD variables at project and group level including create,
 
 # glab variable
 
-Current captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
+Historical complete help: [v1.135.0 parent, subcommand and alias captures](references/help-97b6c4d83.md). Historical captures below retain their original provenance.
+
+Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
 > **Help provenance — capture key `206ebab4f`:** official macOS arm64 release binary, source commit `206ebab4fc3fa590b720d2885ac890c195c46650`; binary archive SHA-256 `905271694af2dd68cc254d9a2f3dae80036e5c752a82ea16dec5220f4bff1de7`. Applies only to adjacent `206ebab4f` markers; complete binary stdout is preserved except trailing spaces/tabs. Historical references retain their own provenance. This attribution is kept inline for single-file exports that omit references and VERSION.
 
@@ -58,6 +60,14 @@ For group variables, `update` and `delete` send `--scope` as an exact environmen
 glab variable --help
 ```
 
+## Shell export formats
+
+With glab v1.135.0+, project and group `export --output env` and `--output export` use literal shell quoting. Values containing anything outside ASCII letters/digits and `_./-` are single-quoted, with quote/backslash handling for POSIX shells and fish. Empty strings, newlines and shell substitutions remain data. Selected keys are validated before any assignments are printed: they must also be valid shell names (`[A-Za-z_][A-Za-z0-9_]*`); a GitLab-valid leading digit is rejected. Use JSON for keys not representable as shell assignments.
+
+`env` means shell-source syntax, not Docker `--env-file` or systemd EnvironmentFile syntax: those consumers can retain quotes or split multiline values differently. Do not automatically evaluate or source an export. Quoting prevents value expansion during assignment but does not make variables such as PATH, BASH_ENV or LD_PRELOAD trustworthy; they affect later execution. Approve the project/group maintainers, destination and use, and keep exports private. JSON remains the default and the import interchange format. Older captured export help predates these quoting rules.
+
+Source: [export.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/variable/export/export.go), [shellquote.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/text/shellquote.go).
+
 ## Export and import variables
 
 `glab variable import` consumes the same JSON array shape emitted by `glab variable export --output json`. It reads standard input by default or a file passed with `--input-file` / `-i`.
@@ -97,4 +107,4 @@ Masking and hiding are server-enforced properties, not substitutes for least pri
 
 ## Subcommands
 
-See [current command help](references/help-206ebab4f.md) for captured `--help` output. Earlier captures remain in [the historical reference](references/commands.md).
+See [complete v1.135.0 command help](references/help-97b6c4d83.md) for the newest retained captured `--help` output, including shell export formats. This is a historical capture, not binary verification for any later release. Earlier captures remain in [the 206ebab4f help](references/help-206ebab4f.md) and [the historical command reference](references/commands.md).

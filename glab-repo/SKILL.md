@@ -9,6 +9,15 @@ Work with GitLab repositories and projects.
 
 Repository URLs returned by the API are validated before glab passes them to Git. Supported URL schemes and scp-like SSH syntax are accepted; option-like strings, remote-helper transports, whitespace, and control characters are rejected. If a clone, fork, or remote operation fails with an invalid remote URL, inspect the exact trusted project/host metadata rather than bypassing validation or handing that string directly to Git.
 
+
+## Repository resolution diagnostics
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+Commands requiring repository context suggest `-R` when run outside a Git repository. Only commands supporting the selector can operate that way; a suggestion does not create a checkout. Explicit URLs still select a host and must respect existing credential-trust rules. Minder folder discovery now uses the selected default remote, then upstream before origin, limited to authenticated hosts. MR creation can use an explicit repository as its source when the local remote is not a fork; see the MR skill before approving a push.
+
+Source: [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/cmdutils/factory.go), [remote_resolver.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/cmdutils/remote_resolver.go), [resolver.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/glrepo/resolver.go), [project.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/govern/internal/gaig/project.go).
+
 ## Complete listings and configured clone hosts
 
 Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.

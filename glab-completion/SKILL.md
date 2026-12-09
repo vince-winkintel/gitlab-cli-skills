@@ -8,6 +8,14 @@ description: Generate shell completion scripts for bash, zsh, fish, or PowerShel
 > **Help provenance.** Each adjacent marker selects its matching source commit and archive SHA-256 below (checksum-verified official macOS arm64 binary). Preserve complete help bytes except trailing spaces/tabs, including casing, spelling, blank lines, indentation, examples, wrapping, and truncation. Historical keys do not override current markers.
 > - `2e352a17e`: `2e352a17e7e00bef420b0f38e0ce9ab4e1a38e5d`; `017b14c9bb8d54ba1ea2007607f86dbde0352ad8dea566e2647e9c1bae86bcac`.
 
+
+## Boolean flag values
+
+With glab v1.136.0+, boolean flags offer `true` and `false` shell completions without file suggestions, preserving commands' custom completion handlers. This affects completion only; it does not change flag defaults or make string-valued `--fail-on-manual` a boolean. Generating or installing shell completion remains a separately approved shell-configuration action.
+
+Source: [root.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/root.go).
+
+
 ## Overview
 
 <!-- help-capture: 2e352a17e:5140c828eca5 -->

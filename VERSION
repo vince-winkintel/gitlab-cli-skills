@@ -1,8 +1,23 @@
-1.13.43
+1.13.46
 
 Release/version change metadata for this skill set lives here, not in individual skill files.
 
 Historical notes consolidated from skill docs:
+- v1.13.46 (documentation candidate; not published or installed)
+  - Cumulative glab v1.137.0 refresh at `fe8788b4cf117b6ca6737bdd9dc09c4086f61985`, retaining pending PR109 guidance and reviewed fixes. Release: https://gitlab.com/gitlab-org/cli/-/releases/v1.137.0.
+  - Source-backed Claude policy hooks/SessionStart fetch, persistence and fail-open limits; expanded audit content/consent and older-server size fallback; nonterminal login; manager-specific job-proxy routing; injected HTTP debug writer and global-only config refactor.
+  - Assess all 90 changed paths and nine release bullets, including runtime callers, test coverage, upstream dependency/commit-lint maintenance. No new binary-help claims; historical captures/provenance and older-compatible dates remain unchanged.
+  - Markdown/VERSION only. External evidence records dispositions and feasible offline verification; parent owns full gates, fresh review, checkpoints and delivery.
+- v1.13.45 (documentation candidate; not published or installed)
+  - Cumulative refresh for glab v1.136.0 at `bf1be9739f45835bad0e65799f879eb4bdb41625`, preserving pending v1.135.0 guidance. Release: https://gitlab.com/gitlab-org/cli/-/releases/v1.136.0.
+  - Source-backed GOAUTH, active CI ID-token precedence and internal-only cache; built-in self-managed OAuth; first-release changelog fallback; CI manual status/URLs; issue note update and MR merge timing; firewall build wrappers/proxy trust; Minder off-window activity, effective job settings and internal snapshot/normalization; Intel Duo, API paging/rate limits and repository resolution.
+  - Retain historical help bytes/provenance and older-compatible dates; no new binary capture. All release items and changed paths are dispositioned in external evidence. Markdown/VERSION only; inherited unrelated security blockers unchanged. Parent owns commits, delivery and independent gates/review.
+- v1.13.44 (documentation candidate; not published or installed)
+  - Refresh for glab v1.135.0 at `97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f`, from v1.134.0 `589b73a5b7ab21689e28cf26176bd5a4b589df16`. Release: https://gitlab.com/gitlab-org/cli/-/releases/v1.135.0. Earlier feature minima and historical captured bytes remain intact.
+  - Document Go netrc login; actual checked apt key writes versus printed sources/timer recipes; installed dnf refresh, root path checks and partial failures; internal-only exported CI-token/build-attribution precedence; executable firewall aliases and effective proxy fallback; Minder setup offers, resumed-session uploads and actual consent fields; literal variable export quoting/key validation.
+  - Assess API verified-TLS/token parsing, global configuration and environment boundaries, stack/schedule/CI flag-state refactors, package coordinate fixes, dependency and upstream CI/test maintenance. No inherited security/runtime/auth gate remediation is included.
+  - Capture complete affected help parents, children and aliases from the official checksum-verified darwin arm64 artifact. New fences normalize trailing spaces/tabs only and preserve Fang headings; old canonical-spelling normalization remains historical, not byte-exact. Fresh credential-free HOME/config/cwd and fixed environments; nested sandbox-exec network denial was unavailable (Operation not permitted), so no enforced network isolation is claimed.
+  - Markdown and VERSION only; external evidence contains release dispositions, captures/checksums, offline validation and candidate identity. Parent owns checkpoints/commits and all delivery; no live actions, installation, scheduler, service, publication or credential inspection performed.
 - v1.13.43 (documentation candidate; not published or installed)
   - Refresh for glab v1.134.0 against source commit `589b73a5b7ab21689e28cf26176bd5a4b589df16`, from v1.133.0 commit `093bdd1b82d84dd066eefc9fac91d382e3128899`. Release: https://gitlab.com/gitlab-org/cli/-/releases/v1.134.0. New behavior requires v1.134.0; earlier compatibility minima and immutable help provenance remain intact.
   - Document apt/dnf login destinations, static lifetimes, printed-only systemd refresh templates, RPM fingerprint checks and metadata/package-signature distinction; firewall outage fallback and Maven alias; relative list dates; CI compile job scripts and live polling; repository pagination, configured clone hosts and archived push targets; Minder human-only setup, CLAUDE_CONFIG_DIR, per-project session routing/reuse and doctor checks; deploy-token scope/status and missing MR refs.

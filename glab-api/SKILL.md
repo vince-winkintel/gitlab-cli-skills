@@ -9,6 +9,32 @@ Historical captured help and immutable provenance: [command reference](reference
 
 > **Help provenance — capture key `206ebab4f`:** official macOS arm64 release binary, source commit `206ebab4fc3fa590b720d2885ac890c195c46650`; binary archive SHA-256 `905271694af2dd68cc254d9a2f3dae80036e5c752a82ea16dec5220f4bff1de7`. Applies only to adjacent `206ebab4f` markers; complete binary stdout is preserved except trailing spaces/tabs. Historical references retain their own provenance. This attribution is kept inline for single-file exports that omit references and VERSION.
 
+
+## Injected HTTP debug output
+
+With glab v1.137.0+, the command factory reads `GLAB_DEBUG_HTTP` and injects its stderr writer into API clients. A nil writer disables HTTP dumps; low-level client construction no longer independently reads that variable or writes process-global stderr. This is an internal refactor, not a new public flag or expanded redaction guarantee. Normal CLI debugging still uses stderr and retains narrow redaction filters, not a guarantee that dumps are safe to share.
+
+Injection is propagated through REST/GraphQL, repository resolution, GitLab.com clients, unauthenticated login checks, Artifact Registry ID-token exchange/get-token/login, verified apt key requests and Docker credential-helper/refresh clients. Their credential, TLS, same-host redirect and environment-token restrictions remain; keep HTTP debugging disabled for credential-producing flows. This does not unify retry semantics: `glab api` still uses raw HTTP without automatic failed-request retries, while shared client-go requests use their separate retry policy.
+
+Source: [client.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/api/client.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/cmdutils/factory.go), [idtoken.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/api/artifactregistry/idtoken.go), [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/artifactregistry/login/login.go), [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/docker.go), [artifact_registry.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/artifact_registry.go).
+
+
+## Rate limits and lazy paging
+
+Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
+
+The shared GitLab client-go client fails promptly on HTTP 429 with positive `Retry-After` and no `Ratelimit-Reset`, instead of repeatedly retrying within the whole rate-limit window. A 429 with `Ratelimit-Reset` retains that client's rate-limit retry path. This policy does not govern `glab api`: it uses the raw HTTP client and does not automatically retry failed requests, including 429 responses. It only reports the rate-limit wait when available. Respect the reported wait, verify resource state before repeating an approved mutation, and do not add a tight shell loop. Governance audit batching has its own bounded rate-limit wait behavior.
+
+`glab api` starts its pager at the first response-body write. Network failures and empty responses no longer open an empty pager; an unparsable error body can also leave it unopened. Pager behavior is presentation, not evidence of request success; inspect the exit status. The internal REST API-base-URL option used by CI ID-token exchange is not a new public `glab api` flag.
+
+Source: [client.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/api/client.go), [http.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/api/http.go), [api.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/api/api.go), [sync.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/govern/audit/sync/sync.go).
+
+## Registry signing-key transport
+
+The v1.135.0 Artifact Registry apt signing-key client forces TLS verification while keeping the selected host's proxy, CA and client-certificate configuration. This is an internal client option, not a new `glab api` flag or a global change to API TLS settings. Dnf separately refuses `skip_tls_verify`; apt's GitLab credential exchange uses its normal API client before the separately verified registry requests. Confirm both destinations and routes, and preserve TLS checks.
+
+Source: [client.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/api/client.go), [login.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/artifactregistry/login/login.go).
+
 ## Organization routing and agent identification
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
