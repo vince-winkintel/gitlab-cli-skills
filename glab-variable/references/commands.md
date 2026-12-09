@@ -1,6 +1,6 @@
 # glab variable help
 
-Current complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
+Historical complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
 
 ## Shell export formats
 

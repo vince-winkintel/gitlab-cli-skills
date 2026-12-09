@@ -12,7 +12,7 @@ Historical captured help and immutable provenance: [command reference](reference
 
 ## Injected HTTP debug output
 
-With glab v1.137.0+, the command factory reads `GLAB_DEBUG_HTTP` and injects its stderr writer into API clients. A nil writer disables HTTP dumps; low-level client construction no longer independently reads that variable or writes process-global stderr. This is an internal refactor, not a new public flag or expanded redaction guarantee. Normal CLI debugging still uses stderr and retains the narrow filters and secret risks below.
+With glab v1.137.0+, the command factory reads `GLAB_DEBUG_HTTP` and injects its stderr writer into API clients. A nil writer disables HTTP dumps; low-level client construction no longer independently reads that variable or writes process-global stderr. This is an internal refactor, not a new public flag or expanded redaction guarantee. Normal CLI debugging still uses stderr and retains narrow redaction filters, not a guarantee that dumps are safe to share.
 
 Injection is propagated through REST/GraphQL, repository resolution, GitLab.com clients, unauthenticated login checks, Artifact Registry ID-token exchange/get-token/login, verified apt key requests and Docker credential-helper/refresh clients. Their credential, TLS, same-host redirect and environment-token restrictions remain; keep HTTP debugging disabled for credential-producing flows. This does not unify retry semantics: `glab api` still uses raw HTTP without automatic failed-request retries, while shared client-go requests use their separate retry policy.
 

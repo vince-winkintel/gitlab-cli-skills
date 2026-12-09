@@ -2,12 +2,16 @@
 
 ## Injected HTTP debug output
 
-With glab v1.137.0+, the command factory reads `GLAB_DEBUG_HTTP` and injects its stderr writer into API clients. A nil writer disables HTTP dumps; low-level client construction no longer independently reads that variable or writes process-global stderr. This is an internal refactor, not a new public flag or expanded redaction guarantee. Normal CLI debugging still uses stderr and retains the narrow filters and secret risks below.
+With glab v1.137.0+, the command factory reads `GLAB_DEBUG_HTTP` and injects its stderr writer into API clients. A nil writer disables HTTP dumps; low-level client construction no longer independently reads that variable or writes process-global stderr. This is an internal refactor, not a new public flag or expanded redaction guarantee. Normal CLI debugging still uses stderr and retains narrow redaction filters, not a guarantee that dumps are safe to share.
 
 Injection is propagated through REST/GraphQL, repository resolution, GitLab.com clients, unauthenticated login checks, Artifact Registry ID-token exchange/get-token/login, verified apt key requests and Docker credential-helper/refresh clients. Their credential, TLS, same-host redirect and environment-token restrictions remain; keep HTTP debugging disabled for credential-producing flows. This does not unify retry semantics: `glab api` still uses raw HTTP without automatic failed-request retries, while shared client-go requests use their separate retry policy.
 
 Source: [client.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/api/client.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/cmdutils/factory.go), [idtoken.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/api/artifactregistry/idtoken.go), [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/artifactregistry/login/login.go), [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/docker.go), [artifact_registry.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/artifact_registry.go).
 
+
+## HTTP debug redaction limits
+
+`GLAB_DEBUG_HTTP` redacts selected request headers, credential query parameters, and recognized fields in JSON/form request and response bodies. JSON fields are the exact names `token`, `access_token`, `refresh_token`, `id_token`, `runners_token`, `device_code`, `private_token`, and `job_token`; forms and query strings also cover `code`, `code_verifier`, and `client_secret`. This is a narrow field filter: unknown or differently cased keys, plain text, malformed/unparsed content, response headers, and other sensitive payloads may remain. The real API response and normal command stdout are unchanged and can still contain secrets. Keep debugging disabled during token issuance/rotation and protected handoffs; do not treat a debug dump as safe to paste or upload.
 
 ## Rate limits and lazy paging
 

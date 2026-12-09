@@ -107,4 +107,4 @@ Masking and hiding are server-enforced properties, not substitutes for least pri
 
 ## Subcommands
 
-See [complete v1.135.0 command help](references/help-97b6c4d83.md) for the newest retained captured `--help` output, including shell export formats. This is a historical capture, not v1.136.0 binary verification. Earlier captures remain in [the 206ebab4f help](references/help-206ebab4f.md) and [the historical command reference](references/commands.md).
+See [complete v1.135.0 command help](references/help-97b6c4d83.md) for the newest retained captured `--help` output, including shell export formats. This is a historical capture, not binary verification for any later release. Earlier captures remain in [the 206ebab4f help](references/help-206ebab4f.md) and [the historical command reference](references/commands.md).

@@ -35,6 +35,12 @@ Source: [goauth.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0
 
 Historical complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
 
+## Gradle and npm credential destinations
+
+`login --gradle` writes `${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties`. `login --npm` writes the first nonempty `npm_config_userconfig`, then `NPM_CONFIG_USERCONFIG`, otherwise `~/.npmrc`. Review and approve the effective destination before writing a static token, not just the default path shown in historical help. Keep credentials outside repositories and logs; if the consuming npm command uses `--userconfig`, select that same file for glab through the environment override. `--config-file` is for Maven/sbt, not Gradle/npm.
+
+Source: [gradle.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/artifactregistry/login/gradle.go), [npm.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/artifactregistry/login/npm.go).
+
 ## Go authentication
 
 Requires glab v1.135.0 or later. `login --go` accepts an HTTPS registry URL and writes a static token to `NETRC` when nonempty, otherwise `~/.netrc`; on Windows an existing `~/_netrc` wins over `~/.netrc`. This matches Go 1.24+ path selection; Go 1.23 and older on Windows read only `_netrc`. Approve the exact file and credential destination before login. The entry uses login `glab` and the URL's host including its port, as typed; paths do not scope netrc credentials. Other repositories on that same host/port can receive the credential.

@@ -146,8 +146,8 @@ Use `--output json` only when a consumer also needs the expiry. Treat the JSON d
 - With glab v1.135.0+, `--go` writes an HTTPS host/port credential to the selected netrc; see [Go authentication](#go-authentication).
 - `--docker` installs the `docker-credential-glab` shim and registers `glab` under Docker's per-registry `credHelpers`.
 - `--maven` writes a `<server>` block to `~/.m2/settings.xml`, keyed by `--registry-alias`; the consuming `<repository>` must use the same `<id>`.
-- `--gradle` writes `{alias}Url`, `{alias}Username`, and `{alias}Password` to `~/.gradle/gradle.properties`, where `{alias}` is `--registry-alias`.
-- `--npm` writes a `//{host}{path}/:_authToken` entry to `~/.npmrc`; you must still configure `registry=` or `@scope:registry=` to point npm at the registry.
+- `--gradle` writes `{alias}Url`, `{alias}Username`, and `{alias}Password` to `${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties`, where `{alias}` is `--registry-alias`.
+- `--npm` writes a `//{host}{path}/:_authToken` entry to the first nonempty `npm_config_userconfig`, then `NPM_CONFIG_USERCONFIG`, otherwise `~/.npmrc`; you must still configure `registry=` or `@scope:registry=` to point npm at the registry.
 - `--yarn` configures Yarn 2 or later in `~/.yarnrc.yml`: an `npmRegistries` entry holds `npmAuthToken` and `npmAlwaysAuth`. Set a matching `npmRegistryServer` separately. For Yarn 1 use `--npm`. Existing `npmScopes` credentials can override the registry token; inspect the warning and review the scope before changing it. Rewriting YAML can change formatting.
 - `--sbt` writes credentials for both sbt 1.x and 2.x; see [destination and reload rules above](#maven-and-sbt-destination-files). `--config-file` selects one file instead.
 
@@ -177,9 +177,11 @@ Safety and compatibility rules:
 - Docker exchanges a fresh token for every pull or push, so `--duration` does not apply. Maven, Gradle, npm, Yarn, sbt, and Go receive one static token; rerun before its actual expiry, including the CI lifetime rules above.
 - The Docker helper subprocess intentionally ignores `GITLAB_TOKEN`. It normally reads a token stored by `glab auth login`; inside a GitLab CI job, it also honors `CI_JOB_TOKEN` when CI auto-login is enabled with `GLAB_ENABLE_CI_AUTOLOGIN=true`. Maven, Gradle, npm, Yarn, sbt, Go, and apt login paths can read `GITLAB_TOKEN` because `glab` writes the exchanged token into each tool's config file.
 - Use this only for a registry actually backed by GitLab Artifact Registry. Misclassifying a normal container registry can make every pull fail because an exchanged Artifact Registry token takes precedence.
-- Review the destination config path before writing: `${DOCKER_CONFIG:-$HOME/.docker}/config.json`, `~/.m2/settings.xml`, `~/.gradle/gradle.properties`, `~/.npmrc`, `~/.yarnrc.yml`, the sbt destination files listed above (or the explicit `--config-file`), or the Go netrc path above.
+- Review the destination config path before writing: `${DOCKER_CONFIG:-$HOME/.docker}/config.json`, `~/.m2/settings.xml` (or Maven's explicit `--config-file`), `${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties`, npm's first nonempty `npm_config_userconfig` / `NPM_CONFIG_USERCONFIG` (otherwise `~/.npmrc`), `~/.yarnrc.yml`, the sbt destination files listed above (or the explicit `--config-file`), or the Go netrc path above.
 - `--registry-alias` applies only to Maven and Gradle. For Gradle, choose an alias that is a valid identifier in the build script; the derived default can contain hyphens.
 - Re-running the command for the same registry refreshes or replaces the matching entry. After configuration, test a non-destructive package-manager operation against the intended host without printing credentials.
+
+Source for Gradle/npm destinations: [gradle.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/artifactregistry/login/gradle.go), [npm.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d71a4a8fff8c78bec5f/internal/commands/artifactregistry/login/npm.go).
 
 ## Troubleshooting
 
