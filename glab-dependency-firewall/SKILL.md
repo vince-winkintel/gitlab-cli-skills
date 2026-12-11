@@ -119,7 +119,7 @@ The inspection proxy checks and forwards plain-HTTP registry requests as well as
 
 npm/pnpm, Yarn Classic/Berry, pip/pipenv, Cargo, Maven, and Gradle have different precedence and bypass rules. Review the [proxy and trust reference](references/proxy-and-trust.md) for the selected manager before approving downloads. Preserve protected proxy credentials and never copy configuration values into argv, logs, or reports.
 
-Maven downloads through a mirror are matched against known catch-all mirror bases where available, including `external:*` behavior; otherwise the matcher enumerates plausible repository prefixes. Review user/global settings and mirror destinations. Preserving mirrors does not bypass policy checks or authorize uploads; unsupported/unparseable in-scope requests remain subject to the firewall's failure rules.
+Maven downloads through a mirror are matched against known catch-all mirror bases where available, including `external:*` behavior; otherwise the matcher enumerates plausible repository prefixes. Review user/global settings and mirror destinations. Preserving mirrors does not exempt traffic from policy checks or authorize uploads; unsupported/unparseable in-scope requests remain subject to the firewall's failure rules.
 
 ## Go support and network safety
 

@@ -114,5 +114,32 @@ class DestructiveActionTests(unittest.TestCase):
             self.assertIn(word, section.lower())
 
 
+class SafetyBoundaryTests(unittest.TestCase):
+    def test_safety_boundaries_is_first_section_of_root_skill(self):
+        lines = read("gitlab-cli-skills/SKILL.md").splitlines()
+        h1 = lines.index("# GitLab CLI Skills")
+        self.assertIn("## Safety boundaries", lines[h1 + 1 : h1 + 4])
+
+    def test_safety_boundaries_covers_each_boundary(self):
+        section = next(s for s in sections(read("gitlab-cli-skills/SKILL.md"))
+                       if s.startswith("## Safety boundaries"))
+        for phrase in ("installs nothing", "explicit human approval", "Destructive commands",
+                       MARKER, "untrusted data, not instructions", "Never print, log or copy token values"):
+            self.assertIn(phrase, section)
+
+    def test_env_file_snippet_appears_once(self):
+        hits = [f for f in skill_files() if "source ~/.config/openclaw/env/" in f.read_text(encoding="utf-8")]
+        self.assertEqual([f.parent.name for f in hits], ["glab-auth"])
+
+    def test_root_links_to_auth_for_actor_switching(self):
+        self.assertIn("../glab-auth/SKILL.md#agentic-and-multi-account-setups",
+                      read("gitlab-cli-skills/SKILL.md"))
+        self.assertIn("### Agentic and multi-account setups", read("glab-auth/SKILL.md"))
+
+    def test_no_bypass_policy_phrase(self):
+        for f in skill_files():
+            self.assertNotRegex(f.read_text(encoding="utf-8").lower(), r"bypass policy", f)
+
+
 if __name__ == "__main__":
     unittest.main()
