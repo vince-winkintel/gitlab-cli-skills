@@ -39,14 +39,28 @@ SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 
 
+FENCE_LINE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+
+
 def link_targets(text):
-    """Yield link targets found outside fenced blocks and inline code."""
-    in_fence = False
+    """Yield link targets found outside fenced blocks and inline code.
+
+    A fence opens with a run of three or more backticks or tildes and closes
+    only on a line holding nothing but a run of the same character at least as
+    long, so a ``` line inside a ```` block is content, not a close.
+    """
+    fence = None  # (character, run length) of the open fence
     for line in text.splitlines():
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
-            continue
-        if in_fence:
+        match = FENCE_LINE.match(line)
+        if fence is None:
+            # A backtick fence's info string cannot contain a backtick.
+            if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
+                fence = (match.group(1)[0], len(match.group(1)))
+                continue
+        else:
+            if (match and match.group(1)[0] == fence[0] and len(match.group(1)) >= fence[1]
+                    and not match.group(2).strip()):
+                fence = None
             continue
         for match in LINK.finditer(INLINE_CODE.sub("", line)):
             yield match.group(1)

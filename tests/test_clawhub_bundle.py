@@ -95,10 +95,37 @@ class CheckerTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("EMPTY_ROOT_SKILL SKILL.md", out)
 
+    def test_shorter_fence_inside_longer_fence_does_not_close_it(self):
+        body = "````text\n```\n````\n[missing](missing.md)\n"
+        rc, out = check({"SKILL.md": body})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("BROKEN_LINK SKILL.md: missing.md", out)
+
+    def test_links_inside_long_and_tilde_fences_are_ignored(self):
+        body = ("````md\n```\n[ex](nope.md)\n```\n````\n"
+                "~~~\n```\n[ex](nope2.md)\n~~~\n"
+                "```\n~~~\n[ex](nope3.md)\n```\n"
+                "[real](ref.md)\n")
+        rc, out = check({"SKILL.md": body, "ref.md": "x"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("OK 2 files, 1 links", out)
+
+    def test_fence_line_with_trailing_text_does_not_close(self):
+        body = "```bash\necho\n```not-a-close\n[ex](nope.md)\n```\n[missing](missing.md)\n"
+        rc, out = check({"SKILL.md": body})
+        self.assertEqual(rc, 1, out)
+        self.assertNotIn("nope.md", out)
+        self.assertIn("BROKEN_LINK SKILL.md: missing.md", out)
+
     def test_missing_directory_is_an_error(self):
         result = subprocess.run([sys.executable, str(CHECKER), "/nonexistent/bundle"],
                                 capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 2)
+
+
+# SECURITY.md is export-ignored, so a `git archive` export cannot build the bundle.
+HAS_SECURITY_DOC = (ROOT / "SECURITY.md").is_file()
+NEEDS_CLONE = unittest.skipUnless(HAS_SECURITY_DOC, "SECURITY.md is export-ignored; real-repo builds need a git clone")
 
 
 def build(root=ROOT):
@@ -120,7 +147,7 @@ def fixture_repo():
     (repo / "gitlab-cli-skills/SKILL.md").write_text(
         "---\nname: gitlab-cli-skills\n---\n\n# Root\n\n[x](../glab-x/SKILL.md)\n", encoding="utf-8")
     (repo / "glab-x/SKILL.md").write_text("# x\n\n[s](../SECURITY.md)\n", encoding="utf-8")
-    (repo / "SECURITY.md").write_text("# Security\n", encoding="utf-8")
+    (repo / "SECURITY.md").write_text("# Security\n", encoding="utf-8")  # fixture copy; ROOT may be an export without one
     for name in ("build-clawhub-skill.sh", "check-skill-bundle.py"):
         shutil.copy(ROOT / "scripts" / name, repo / "scripts" / name)
     return repo
@@ -131,6 +158,7 @@ def bundled(directory):
 
 
 class BuilderTests(unittest.TestCase):
+    @NEEDS_CLONE
     def test_real_repo_builds_clean(self):
         rc, out, d = build()
         self.assertEqual(rc, 0, out)
@@ -144,16 +172,19 @@ class BuilderTests(unittest.TestCase):
         self.assertTrue((d / "SECURITY.md").is_file())
         self.assertEqual((d / "glab-mr/SKILL.md").read_bytes(), (ROOT / "glab-mr/SKILL.md").read_bytes())
 
+    @NEEDS_CLONE
     def test_every_sub_skill_is_included(self):
         _, _, d = build()
         expected = {p.parent.name for p in ROOT.glob("glab-*/SKILL.md")}
         self.assertGreater(len(expected), 40)
         self.assertEqual({p.parent.name for p in d.glob("glab-*/SKILL.md")}, expected)
 
+    @NEEDS_CLONE
     def test_no_single_file_approaches_the_merged_size(self):
         _, _, d = build()
         self.assertLess(max(p.stat().st_size for p in d.rglob("*") if p.is_file()), 153601)
 
+    @NEEDS_CLONE
     def test_repo_only_files_are_not_bundled(self):
         _, _, d = build()
         names = bundled(d)
@@ -161,6 +192,7 @@ class BuilderTests(unittest.TestCase):
             self.assertNotIn(unwanted, names)
         self.assertFalse(any(n.startswith(("tests/", "docs/", ".")) for n in names), sorted(names)[:5])
 
+    @NEEDS_CLONE
     def test_scripts_stay_executable(self):
         _, _, d = build()
         self.assertTrue(os.access(d / "glab-mr/scripts/mr-review-workflow.sh", os.X_OK))
@@ -262,6 +294,58 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Done", result.stdout)
         self.assertEqual(bundled(out), {"SKILL.md", "SECURITY.md", "glab-x/SKILL.md"})
+
+    def test_symlinked_policy_or_root_skill_is_rejected(self):
+        for rel in ("SECURITY.md", "gitlab-cli-skills/SKILL.md"):
+            repo = fixture_repo()
+            outside = Path(tempfile.mkdtemp()) / "outside.md"
+            outside.write_text("---\nname: gitlab-cli-skills\n---\nOUTSIDE-FILE-CONTENT\n")
+            (repo / rel).unlink()
+            (repo / rel).symlink_to(outside)
+            rc, out, d = build(repo)
+            self.assertNotEqual(rc, 0, rel)
+            self.assertIn("symlink", out)
+            self.assertFalse(d.exists(), rel)
+
+    def test_symlinks_inside_skill_directories_are_not_bundled(self):
+        repo = fixture_repo()
+        outside = Path(tempfile.mkdtemp())
+        (outside / "secret.md").write_text("OUTSIDE-FILE-CONTENT")
+        (repo / "glab-x/leak.md").symlink_to(outside / "secret.md")
+        (repo / "glab-x/references").symlink_to(outside, target_is_directory=True)
+        (repo / "gitlab-cli-skills/references").symlink_to(outside, target_is_directory=True)
+        rc, out, d = build(repo)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(bundled(d), {"SKILL.md", "SECURITY.md", "glab-x/SKILL.md"})
+        self.assertFalse(any("OUTSIDE-FILE-CONTENT" in p.read_text() for p in d.rglob("*") if p.is_file()))
+
+    def test_symlinked_sub_skill_directory_is_not_bundled(self):
+        repo = fixture_repo()
+        outside = Path(tempfile.mkdtemp()) / "glab-evil"
+        outside.mkdir()
+        (outside / "SKILL.md").write_text("OUTSIDE-FILE-CONTENT")
+        (repo / "glab-evil").symlink_to(outside, target_is_directory=True)
+        rc, out, d = build(repo)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(bundled(d), {"SKILL.md", "SECURITY.md", "glab-x/SKILL.md"})
+
+    def test_missing_security_md_fails_with_a_clear_message(self):
+        # SECURITY.md is export-ignored, so a `git archive` export does not have it.
+        repo = fixture_repo()
+        (repo / "SECURITY.md").unlink()
+        rc, out, d = build(repo)
+        self.assertNotEqual(rc, 0)
+        self.assertIn("SECURITY.md is missing", out)
+        self.assertIn("git clone", out)
+        self.assertNotIn("BROKEN_LINK", out)
+        self.assertFalse(d.exists())
+
+    @unittest.skipIf(HAS_SECURITY_DOC, "only meaningful in an export without SECURITY.md")
+    def test_export_without_security_md_stops_with_the_clone_message(self):
+        rc, out, d = build()
+        self.assertNotEqual(rc, 0)
+        self.assertIn("build from a git clone", out)
+        self.assertFalse(d.exists())
 
     def test_broken_link_fails_the_build(self):
         repo = fixture_repo()

@@ -131,7 +131,7 @@ bash scripts/build-claude-skill.sh [--output <path>] [--root <repo-root>]
 
 ### `build-clawhub-skill.sh`
 
-Builds the multi-file ClawHub bundle: the root `SKILL.md`, every `glab-*` sub-skill directory, and `SECURITY.md`. Only `.md`, `.sh`, `.py` and `.yml` files are copied. The output directory is replaced only after `check-skill-bundle.py` passes, so a failed build leaves the previous output untouched. Inside the repository the output must be under `dist/`, and an existing non-empty directory is replaced only if it is a previous `gitlab-cli-skills` bundle.
+Builds the multi-file ClawHub bundle: the root `SKILL.md`, every `glab-*` sub-skill directory, and `SECURITY.md`. Only `.md`, `.sh`, `.py` and `.yml` files are copied, and symlinks are never followed. It needs a git clone: `SECURITY.md` is export-ignored, so the build stops in a `git archive` export. The output directory is replaced only after `check-skill-bundle.py` passes, so a failed build leaves the previous output untouched. Inside the repository the output must be under `dist/`, and an existing non-empty directory is replaced only if it is a previous `gitlab-cli-skills` bundle.
 
 ```bash
 bash scripts/build-clawhub-skill.sh [--output <dir>] [--root <repo-root>]

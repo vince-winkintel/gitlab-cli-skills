@@ -54,6 +54,11 @@ RISKY = re.compile(r"^\s*glab .*(\s(transfer|rotate)\b|--force\b|--yes\b)(?!.*--
 RISKY_CAVEAT = re.compile(CAVEAT.pattern + r"|confirm|approv|review|overwrit|sparingly", re.I)
 
 
+# SECURITY.md is export-ignored; in a `git archive` export only the shipped files are checked.
+HAS_SECURITY_DOC = (ROOT / "SECURITY.md").is_file()
+EXPORTED_DOCS = ("SECURITY.md",) if HAS_SECURITY_DOC else ()
+
+
 def read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
 
@@ -63,7 +68,7 @@ class MrReviewGuidanceTests(unittest.TestCase):
         self.assertGreater(len(skill_files()), 40)
 
     def test_marker_present_where_mr_tests_are_shown(self):
-        for rel in ("gitlab-cli-skills/SKILL.md", "glab-mr/SKILL.md", "scripts/README.md", "SECURITY.md"):
+        for rel in ("gitlab-cli-skills/SKILL.md", "glab-mr/SKILL.md", "scripts/README.md") + EXPORTED_DOCS:
             self.assertIn(MARKER, read(rel), rel)
 
     def test_no_fence_runs_tests_then_approves(self):
@@ -95,11 +100,12 @@ class MrReviewGuidanceTests(unittest.TestCase):
 
     def test_script_docs_state_the_credential_it_needs(self):
         # The script calls glab, so "no tokens" is not achievable; the docs must say so.
-        for rel in ("glab-mr/SKILL.md", "scripts/README.md", "SECURITY.md"):
+        for rel in ("glab-mr/SKILL.md", "scripts/README.md") + EXPORTED_DOCS:
             text = read(rel)
             self.assertIn("least-privilege token", text, rel)
             self.assertIn("can read that token", text, rel)
 
+    @unittest.skipUnless(HAS_SECURITY_DOC, "SECURITY.md is export-ignored")
     def test_security_md_does_not_overclaim_allowlist(self):
         self.assertNotIn("To prevent arbitrary code execution", read("SECURITY.md"))
 

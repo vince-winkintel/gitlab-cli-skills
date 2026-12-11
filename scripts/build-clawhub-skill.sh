@@ -30,7 +30,11 @@
 #
 # Only .md, .sh, .py and .yml files are copied. Dotfiles, symlinks and every
 # other file type are skipped, so local config or secrets left in a skill
-# directory are never bundled.
+# directory are never bundled. The build stops if the root SKILL.md or
+# SECURITY.md is itself a symlink.
+#
+# Build from a git clone: SECURITY.md is export-ignored, so a `git archive`
+# export or release source archive does not contain it and the build stops.
 #
 # The last step runs check-skill-bundle.py; the build fails on unresolved
 # relative links or files over the size budget. Nothing is published.
@@ -64,8 +68,24 @@ else
 fi
 
 TOP_LEVEL="$REPO_ROOT/gitlab-cli-skills/SKILL.md"
+SECURITY_DOC="$REPO_ROOT/SECURITY.md"
 if [[ ! -f "$TOP_LEVEL" ]]; then
   echo "Error: $TOP_LEVEL not found; is --root a gitlab-cli-skills checkout?" >&2
+  exit 1
+fi
+# These two files are read directly rather than through copy_tree, so its
+# symlink exclusion does not cover them: a symlink here would copy whatever it
+# points at, possibly a file outside the repo, into the published bundle.
+for required in "$TOP_LEVEL" "$SECURITY_DOC" "$REPO_ROOT/gitlab-cli-skills"; do
+  if [[ -L "$required" ]]; then
+    echo "Error: $required is a symlink; refusing to bundle its target." >&2
+    exit 1
+  fi
+done
+if [[ ! -f "$SECURITY_DOC" ]]; then
+  echo "Error: $SECURITY_DOC is missing. Sub-skills link to it, so the bundle needs it." >&2
+  echo "SECURITY.md is export-ignored in .gitattributes: build from a git clone, not from a" >&2
+  echo "'git archive' export or a release source archive." >&2
   exit 1
 fi
 
@@ -159,10 +179,8 @@ while IFS= read -r skill_file; do
   COUNT=$((COUNT + 1))
 done < <(find "$REPO_ROOT" -mindepth 2 -maxdepth 2 -name "SKILL.md" -type f | LC_ALL=C sort)
 
-# 3. SECURITY.md: sub-skills link to ../SECURITY.md.
-if [[ -f "$REPO_ROOT/SECURITY.md" ]]; then
-  cp -p "$REPO_ROOT/SECURITY.md" "$OUTPUT_DIR/SECURITY.md"
-fi
+# 3. SECURITY.md: sub-skills link to ../SECURITY.md (checked above: present, not a symlink).
+cp -p "$SECURITY_DOC" "$OUTPUT_DIR/SECURITY.md"
 
 # ── Verify, then swap into place ──────────────────────────────────────────────
 python3 "$SCRIPT_DIR/check-skill-bundle.py" "$OUTPUT_DIR"
