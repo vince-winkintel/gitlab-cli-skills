@@ -123,11 +123,6 @@ class CheckerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
 
 
-# SECURITY.md is export-ignored, so a `git archive` export cannot build the bundle.
-HAS_SECURITY_DOC = (ROOT / "SECURITY.md").is_file()
-NEEDS_CLONE = unittest.skipUnless(HAS_SECURITY_DOC, "SECURITY.md is export-ignored; real-repo builds need a git clone")
-
-
 def build(root=ROOT):
     """Run the builder for root into a fresh temp dir; return (rc, output, bundle_dir)."""
     out_dir = Path(tempfile.mkdtemp()) / "bundle"
@@ -147,7 +142,7 @@ def fixture_repo():
     (repo / "gitlab-cli-skills/SKILL.md").write_text(
         "---\nname: gitlab-cli-skills\n---\n\n# Root\n\n[x](../glab-x/SKILL.md)\n", encoding="utf-8")
     (repo / "glab-x/SKILL.md").write_text("# x\n\n[s](../SECURITY.md)\n", encoding="utf-8")
-    (repo / "SECURITY.md").write_text("# Security\n", encoding="utf-8")  # fixture copy; ROOT may be an export without one
+    (repo / "SECURITY.md").write_text("# Security\n", encoding="utf-8")
     for name in ("build-clawhub-skill.sh", "check-skill-bundle.py"):
         shutil.copy(ROOT / "scripts" / name, repo / "scripts" / name)
     return repo
@@ -158,7 +153,6 @@ def bundled(directory):
 
 
 class BuilderTests(unittest.TestCase):
-    @NEEDS_CLONE
     def test_real_repo_builds_clean(self):
         rc, out, d = build()
         self.assertEqual(rc, 0, out)
@@ -172,19 +166,16 @@ class BuilderTests(unittest.TestCase):
         self.assertTrue((d / "SECURITY.md").is_file())
         self.assertEqual((d / "glab-mr/SKILL.md").read_bytes(), (ROOT / "glab-mr/SKILL.md").read_bytes())
 
-    @NEEDS_CLONE
     def test_every_sub_skill_is_included(self):
         _, _, d = build()
         expected = {p.parent.name for p in ROOT.glob("glab-*/SKILL.md")}
         self.assertGreater(len(expected), 40)
         self.assertEqual({p.parent.name for p in d.glob("glab-*/SKILL.md")}, expected)
 
-    @NEEDS_CLONE
     def test_no_single_file_approaches_the_merged_size(self):
         _, _, d = build()
         self.assertLess(max(p.stat().st_size for p in d.rglob("*") if p.is_file()), 153601)
 
-    @NEEDS_CLONE
     def test_repo_only_files_are_not_bundled(self):
         _, _, d = build()
         names = bundled(d)
@@ -192,7 +183,6 @@ class BuilderTests(unittest.TestCase):
             self.assertNotIn(unwanted, names)
         self.assertFalse(any(n.startswith(("tests/", "docs/", ".")) for n in names), sorted(names)[:5])
 
-    @NEEDS_CLONE
     def test_scripts_stay_executable(self):
         _, _, d = build()
         self.assertTrue(os.access(d / "glab-mr/scripts/mr-review-workflow.sh", os.X_OK))
@@ -330,22 +320,36 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(bundled(d), {"SKILL.md", "SECURITY.md", "glab-x/SKILL.md"})
 
     def test_missing_security_md_fails_with_a_clear_message(self):
-        # SECURITY.md is export-ignored, so a `git archive` export does not have it.
         repo = fixture_repo()
         (repo / "SECURITY.md").unlink()
         rc, out, d = build(repo)
         self.assertNotEqual(rc, 0)
         self.assertIn("SECURITY.md is missing", out)
-        self.assertIn("git clone", out)
         self.assertNotIn("BROKEN_LINK", out)
         self.assertFalse(d.exists())
 
-    @unittest.skipIf(HAS_SECURITY_DOC, "only meaningful in an export without SECURITY.md")
-    def test_export_without_security_md_stops_with_the_clone_message(self):
-        rc, out, d = build()
-        self.assertNotEqual(rc, 0)
-        self.assertIn("build from a git clone", out)
-        self.assertFalse(d.exists())
+    def test_git_archive_export_builds_the_bundle(self):
+        """A source archive must be able to build the bundle and run this suite's inputs.
+
+        Uses HEAD's content with the working tree's .gitattributes, so it fails
+        if a file the build needs is marked export-ignore.
+        """
+        if not (ROOT / ".git").exists() or shutil.which("git") is None:
+            self.skipTest("needs a git checkout to create an archive")
+        tmp = Path(tempfile.mkdtemp())
+        tarball = tmp / "export.tar"
+        subprocess.run(["git", "-C", str(ROOT), "archive", "--worktree-attributes", "-o", str(tarball), "HEAD"],
+                       check=True, capture_output=True, timeout=120)
+        export = tmp / "export"
+        export.mkdir()
+        subprocess.run(["tar", "-xf", str(tarball), "-C", str(export)], check=True, timeout=120)
+        self.assertTrue((export / "SECURITY.md").is_file(), "SECURITY.md must ship in source archives")
+        rc, out, d = build(export)
+        self.assertEqual(rc, 0, out)
+        self.assertTrue((d / "SECURITY.md").is_file())
+        # Repo-only records stay out of both the archive and the bundle.
+        for name in ("security-audit-99.md", "security-audit-112.md", "docs"):
+            self.assertFalse((export / name).exists(), name)
 
     def test_broken_link_fails_the_build(self):
         repo = fixture_repo()

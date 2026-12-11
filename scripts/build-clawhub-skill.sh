@@ -33,8 +33,8 @@
 # directory are never bundled. The build stops if the root SKILL.md or
 # SECURITY.md is itself a symlink.
 #
-# Build from a git clone: SECURITY.md is export-ignored, so a `git archive`
-# export or release source archive does not contain it and the build stops.
+# Works from a git clone or a source archive: every file the bundle needs,
+# including SECURITY.md, ships in `git archive` exports.
 #
 # The last step runs check-skill-bundle.py; the build fails on unresolved
 # relative links or files over the size budget. Nothing is published.
@@ -84,8 +84,7 @@ for required in "$TOP_LEVEL" "$SECURITY_DOC" "$REPO_ROOT/gitlab-cli-skills"; do
 done
 if [[ ! -f "$SECURITY_DOC" ]]; then
   echo "Error: $SECURITY_DOC is missing. Sub-skills link to it, so the bundle needs it." >&2
-  echo "SECURITY.md is export-ignored in .gitattributes: build from a git clone, not from a" >&2
-  echo "'git archive' export or a release source archive." >&2
+  echo "Check that --root is a complete checkout or source archive of this repository." >&2
   exit 1
 fi
 

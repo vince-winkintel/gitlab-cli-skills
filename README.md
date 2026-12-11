@@ -108,7 +108,7 @@ bash scripts/build-clawhub-skill.sh
 # Output: ./dist/clawhub/gitlab-cli-skills/
 ```
 
-The build fails if any relative link does not resolve inside the bundle or any file exceeds the size budget (64 KiB per `SKILL.md`, 150 KiB for any other file). It copies only `.md`, `.sh`, `.py` and `.yml` files from directories that contain a `SKILL.md`, never follows symlinks, and does not publish anything. Run it from a git clone: `SECURITY.md` is part of the bundle but is excluded from `git archive` exports and release source archives, so the build stops there with a message saying so.
+The build fails if any relative link does not resolve inside the bundle or any file exceeds the size budget (64 KiB per `SKILL.md`, 150 KiB for any other file). It copies only `.md`, `.sh`, `.py` and `.yml` files from directories that contain a `SKILL.md`, never follows symlinks, and does not publish anything. It works from a git clone or a release source archive.
 
 ## Usage
 
