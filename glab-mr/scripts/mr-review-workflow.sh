@@ -6,16 +6,20 @@
 # WARNING: running an MR's tests runs code written by the merge request author.
 # Test scripts, install hooks and build files on the MR branch execute with
 # whatever this shell can reach (glab credentials, SSH keys, exported tokens).
-# Run this only in a disposable container or VM that holds none of those, and
-# pass --isolated to confirm that is where you are.
+#
+# This script calls glab itself (checkout, note, optional approve), so its
+# environment cannot be credential-free. Run it only in a disposable container
+# or VM whose sole credential is a throwaway, least-privilege token created for
+# that sandbox, assume the MR's code can read that token, and pass --isolated
+# to confirm that is where you are.
 
 set -e
 
 usage() {
     echo "Usage: $0 <MR_ID> [test_command] --isolated [--approve]" >&2
     echo "" >&2
-    echo "  --isolated  Required. Confirms this is a disposable environment with no" >&2
-    echo "              glab config, SSH agent or tokens you care about." >&2
+    echo "  --isolated  Required. Confirms this is a disposable environment whose only" >&2
+    echo "              credential is a throwaway, least-privilege token." >&2
     echo "  --approve   Also approve the MR when the tests pass. Off by default:" >&2
     echo "              a passing test run is not a review." >&2
     echo "" >&2
@@ -67,8 +71,10 @@ if [ "$ISOLATED" = false ]; then
     echo "everything this shell can reach: glab credentials, SSH keys, exported tokens." >&2
     echo "Prefer the MR pipeline result (glab mr view $MR_ID) as evidence." >&2
     echo "" >&2
-    echo "To run local tests anyway, use a disposable container or VM that holds no" >&2
-    echo "glab config, SSH agent or tokens, and pass --isolated to confirm it." >&2
+    echo "This script needs a glab login to check out, comment and approve. To run it," >&2
+    echo "use a disposable container or VM whose only credential is a throwaway," >&2
+    echo "least-privilege token, assume the MR's code can read that token, and pass" >&2
+    echo "--isolated to confirm it." >&2
     exit 2
 fi
 

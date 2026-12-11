@@ -15,9 +15,10 @@
 #
 # Options:
 #   --output  Bundle directory (default: <repo-root>/dist/clawhub/gitlab-cli-skills).
-#             It is deleted and recreated on every run. An existing non-empty
-#             directory is replaced only if it already looks like a bundle
-#             (has a SKILL.md at its top level).
+#             It is replaced on every successful run. Inside the repo it must
+#             be under dist/. An existing non-empty directory is replaced only
+#             if it is a previous gitlab-cli-skills bundle. A failed build
+#             leaves the previous output untouched.
 #   --root    Repo root directory (default: this script's parent directory)
 #
 # Bundle layout (mirrors the repo, so sub-skill links resolve unchanged):
@@ -69,27 +70,52 @@ if [[ ! -f "$TOP_LEVEL" ]]; then
 fi
 
 # ── Prepare the output directory ──────────────────────────────────────────────
-# Resolve the output path (its parent must exist for pwd -P to work).
-mkdir -p "$(dirname "$OUTPUT_DIR")"
-OUTPUT_DIR="$(cd "$(dirname "$OUTPUT_DIR")" && pwd -P)/$(basename "$OUTPUT_DIR")"
+# The output directory is replaced wholesale, so be strict about what it may be.
+while [[ "$OUTPUT_DIR" == */ && "$OUTPUT_DIR" != "/" ]]; do OUTPUT_DIR="${OUTPUT_DIR%/}"; done
+if [[ -L "$OUTPUT_DIR" ]]; then
+  echo "Error: --output ($OUTPUT_DIR) is a symlink; refusing to replace it." >&2
+  exit 1
+fi
+# Normalise ., .. and symlinked parents so the checks below see the real path.
+OUTPUT_DIR="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$OUTPUT_DIR")"
 
 case "$REPO_ROOT/" in
   "$OUTPUT_DIR"/*)
-    echo "Error: --output ($OUTPUT_DIR) is the repo root or contains it; refusing to delete it." >&2
+    echo "Error: --output ($OUTPUT_DIR) is the repo root or contains it; refusing to replace it." >&2
+    exit 1 ;;
+esac
+if [[ "$OUTPUT_DIR" == "/" ]]; then
+  echo "Error: --output must not be /." >&2
+  exit 1
+fi
+case "$OUTPUT_DIR/" in
+  "$REPO_ROOT"/dist/*) ;;
+  "$REPO_ROOT"/*)
+    echo "Error: --output ($OUTPUT_DIR) is inside the repo but not under dist/; refusing so source skill directories cannot be replaced." >&2
     exit 1 ;;
 esac
 
 if [[ -e "$OUTPUT_DIR" ]]; then
-  if [[ ! -d "$OUTPUT_DIR" || -L "$OUTPUT_DIR" ]]; then
-    echo "Error: --output ($OUTPUT_DIR) exists and is not a plain directory." >&2
+  if [[ ! -d "$OUTPUT_DIR" ]]; then
+    echo "Error: --output ($OUTPUT_DIR) exists and is not a directory." >&2
     exit 1
   fi
-  if [[ -n "$(ls -A "$OUTPUT_DIR")" && ! -f "$OUTPUT_DIR/SKILL.md" ]]; then
-    echo "Error: --output ($OUTPUT_DIR) is not empty and is not a previous bundle (no SKILL.md); refusing to delete it." >&2
-    exit 1
+  if [[ -n "$(ls -A "$OUTPUT_DIR")" ]]; then
+    # Only a previous bundle of this skill may be replaced.
+    if [[ ! -f "$OUTPUT_DIR/SKILL.md" ]] || ! head -n 5 "$OUTPUT_DIR/SKILL.md" | grep -qx 'name: gitlab-cli-skills'; then
+      echo "Error: --output ($OUTPUT_DIR) is not empty and is not a previous gitlab-cli-skills bundle; refusing to replace it." >&2
+      exit 1
+    fi
   fi
-  rm -rf "$OUTPUT_DIR"
 fi
+
+# Build beside the destination and swap in only after the checks pass, so a
+# failed build never leaves something that looks publishable.
+mkdir -p "$(dirname "$OUTPUT_DIR")"
+FINAL_DIR="$OUTPUT_DIR"
+OUTPUT_DIR="$FINAL_DIR.building.$$"
+rm -rf "$OUTPUT_DIR"
+trap 'rm -rf "$OUTPUT_DIR"' EXIT
 mkdir -p "$OUTPUT_DIR"
 
 # ── Helper: copy allowed files from one directory tree ────────────────────────
@@ -125,6 +151,10 @@ while IFS= read -r skill_file; do
   case "$sub_dir" in
     gitlab-cli-skills|scripts|.*) continue ;;
   esac
+  # Never treat the build or destination directory as a sub-skill.
+  if [[ "$REPO_ROOT/$sub_dir" == "$OUTPUT_DIR" || "$REPO_ROOT/$sub_dir" == "$FINAL_DIR" ]]; then
+    continue
+  fi
   copy_tree "$REPO_ROOT/$sub_dir" "$OUTPUT_DIR/$sub_dir"
   COUNT=$((COUNT + 1))
 done < <(find "$REPO_ROOT" -mindepth 2 -maxdepth 2 -name "SKILL.md" -type f | LC_ALL=C sort)
@@ -134,16 +164,21 @@ if [[ -f "$REPO_ROOT/SECURITY.md" ]]; then
   cp -p "$REPO_ROOT/SECURITY.md" "$OUTPUT_DIR/SECURITY.md"
 fi
 
-# ── Verify ────────────────────────────────────────────────────────────────────
+# ── Verify, then swap into place ──────────────────────────────────────────────
 python3 "$SCRIPT_DIR/check-skill-bundle.py" "$OUTPUT_DIR"
 
 FILES=$(find "$OUTPUT_DIR" -type f | wc -l | tr -d ' ')
 BYTES=$(find "$OUTPUT_DIR" -type f -exec cat {} + | wc -c | tr -d ' ')
-LARGEST=$(find "$OUTPUT_DIR" -type f -exec wc -c {} + | grep -v ' total$' | sort -rn | head -1 | sed -e 's/^ *//' -e "s#$OUTPUT_DIR/##")
+LARGEST=$(cd "$OUTPUT_DIR" && find . -type f -exec wc -c {} + | grep -v ' total$' | sort -rn | head -1 | sed -e 's/^ *//' -e 's# \./# #')
+
+rm -rf "$FINAL_DIR"
+mv "$OUTPUT_DIR" "$FINAL_DIR"
+trap - EXIT
+
 echo ""
 echo "✅ Done."
 echo "   Sub-skills: $COUNT + top-level"
 echo "   Files:      $FILES"
 echo "   Bytes:      $BYTES"
 echo "   Largest:    $LARGEST"
-echo "   Output:     $OUTPUT_DIR"
+echo "   Output:     $FINAL_DIR"

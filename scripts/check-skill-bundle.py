@@ -8,6 +8,7 @@ Reports, one per line on stdout:
   BROKEN_LINK <file>: <target>     a relative Markdown link that does not
                                    resolve to a file or directory in <dir>
   TOO_LARGE <file>: <bytes> > <limit>
+  EMPTY_ROOT_SKILL SKILL.md        the top-level SKILL.md is missing or empty
 
 Exit status: 0 when clean (last line "OK <files> files, <links> links"),
 1 when any problem is reported, 2 on usage errors.
@@ -15,8 +16,9 @@ Exit status: 0 when clean (last line "OK <files> files, <links> links"),
 Links are `](target)` in .md files. Links inside fenced code blocks and inline
 code spans are examples and are ignored, as are URLs (any scheme) and
 same-page `#anchor` links. `#anchor` and `?query` suffixes are stripped
-before resolving. A target that resolves outside <dir> is reported as broken:
-the published bundle cannot contain it.
+before resolving. Targets must match file names with exact case. A target that
+resolves outside <dir> is reported as broken: the published bundle cannot
+contain it. Reference-style links and HTML anchors are not checked.
 
 The size limits are regression guards, not documented scanner limits: the
 single merged 525 KB SKILL.md could only be partially inspected by the
@@ -24,6 +26,7 @@ ClawHub scanners (issue #112).
 """
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -49,11 +52,31 @@ def link_targets(text):
             yield match.group(1)
 
 
+def exists_exact(root, resolved):
+    """True if resolved exists under root with exactly matching case.
+
+    Path.exists() is case-insensitive on default macOS and Windows volumes, but
+    a published bundle may be read on a case-sensitive one.
+    """
+    current = root
+    for part in resolved.relative_to(root).parts:
+        try:
+            if part not in os.listdir(current):
+                return False
+        except OSError:
+            return False
+        current = current / part
+    return True
+
+
 def check(root, max_skill_bytes, max_file_bytes):
     """Return (problems, file_count, link_count) for the bundle at root."""
     problems = []
     link_count = 0
     files = sorted(p for p in root.rglob("*") if p.is_file())
+    root_skill = root / "SKILL.md"
+    if not root_skill.is_file() or not root_skill.read_text(encoding="utf-8", errors="replace").strip():
+        problems.append("EMPTY_ROOT_SKILL SKILL.md")
     for path in files:
         rel = path.relative_to(root).as_posix()
         size = path.stat().st_size
@@ -69,7 +92,7 @@ def check(root, max_skill_bytes, max_file_bytes):
             bare = re.split(r"[#?]", target, maxsplit=1)[0]
             resolved = (path.parent / bare).resolve()
             inside = resolved == root or root in resolved.parents
-            if not bare or not inside or not resolved.exists():
+            if not bare or not inside or not exists_exact(root, resolved):
                 problems.append(f"BROKEN_LINK {rel}: {target}")
     return problems, len(files), link_count
 

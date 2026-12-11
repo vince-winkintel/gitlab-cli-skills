@@ -67,7 +67,7 @@ glab repo view
 # Add a Git remote from a GitLab project reference
 glab repo remote add group/project --name upstream
 
-# Prune local branches whose MRs have been merged
+# Prune local branches whose MRs have been merged; review the dry run before --yes
 glab repo prune --dry-run
 glab repo prune --yes
 
@@ -189,6 +189,9 @@ glab repo archive download main --format zip
 ```
 
 **Transfer to new namespace:**
+
+A transfer changes the project's URL, inherited members and group-level settings. Confirm the project and target namespace with a human first.
+
 ```bash
 glab repo transfer my-project --target-namespace new-group
 ```

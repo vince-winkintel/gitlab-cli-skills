@@ -61,6 +61,11 @@ class MrReviewWorkflowTests(unittest.TestCase):
         self.assertIn("runs code written by the merge request author", err)
         self.assertEqual(calls, [])
 
+    def test_refusal_states_the_credential_the_script_needs(self):
+        _, err, _ = run("123")
+        self.assertIn("least-privilege token", err)
+        self.assertNotIn("holds no", err)
+
     def test_pass_does_not_approve_by_default(self):
         rc, _, calls = run("123", "--isolated")
         self.assertEqual(rc, 0)

@@ -287,7 +287,7 @@ scripts/mr-review-workflow.sh 123 --isolated
 scripts/mr-review-workflow.sh 123 "pnpm test" --isolated --approve
 ```
 
-The script checks out the MR, runs an allowlisted test command and posts the result as a note. It refuses to run without `--isolated`, and approves only when `--approve` is also given. The warning above applies: pass `--isolated` only inside a disposable environment that holds no credentials.
+The script checks out the MR, runs an allowlisted test command and posts the result as a note. It refuses to run without `--isolated`, and approves only when `--approve` is also given. The warning above applies. The script calls `glab` itself, so its environment cannot be credential-free: give it a throwaway, least-privilege token created for that sandbox and nothing else, and assume the MR's code can read that token. Pass `--isolated` only inside that environment. With `--approve`, the approval still depends on an exit code the MR's code controls, so use it only after a human has reviewed the MR.
 
 ### Merge strategies
 

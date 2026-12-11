@@ -48,6 +48,10 @@ def sections(text):
 # Subcommand words only: flags such as --remove-source-branch and `--help` lookups are not matched.
 DESTRUCTIVE = re.compile(r"^\s*glab .*\s(delete|revoke|remove)\b(?!.*--help)", re.M)
 CAVEAT = re.compile(r"destructive|irreversible|permanent|cannot be undone", re.I)
+# Second tier: state-changing commands and prompt-skipping flags need at least a
+# statement that the target is confirmed, approved or reviewed first.
+RISKY = re.compile(r"^\s*glab .*(\s(transfer|rotate)\b|--force\b|--yes\b)(?!.*--help)", re.M)
+RISKY_CAVEAT = re.compile(CAVEAT.pattern + r"|confirm|approv|review|overwrit|sparingly", re.I)
 
 
 def read(rel):
@@ -89,6 +93,13 @@ class MrReviewGuidanceTests(unittest.TestCase):
                     if re.search(r"mr-review-workflow\.sh\s+\d", line):
                         self.assertIn("--isolated", line, f"{rel}: {line}")
 
+    def test_script_docs_state_the_credential_it_needs(self):
+        # The script calls glab, so "no tokens" is not achievable; the docs must say so.
+        for rel in ("glab-mr/SKILL.md", "scripts/README.md", "SECURITY.md"):
+            text = read(rel)
+            self.assertIn("least-privilege token", text, rel)
+            self.assertIn("can read that token", text, rel)
+
     def test_security_md_does_not_overclaim_allowlist(self):
         self.assertNotIn("To prevent arbitrary code execution", read("SECURITY.md"))
 
@@ -103,6 +114,14 @@ class DestructiveActionTests(unittest.TestCase):
         for f in skill_files():
             for section in sections(f.read_text(encoding="utf-8")):
                 if any(DESTRUCTIVE.search(b) for b in bash_fences(section)) and not CAVEAT.search(section):
+                    missing.append(f"{f.relative_to(ROOT)}: {section.splitlines()[0]}")
+        self.assertEqual(missing, [])
+
+    def test_force_yes_transfer_and_rotate_examples_have_a_caveat(self):
+        missing = []
+        for f in skill_files():
+            for section in sections(f.read_text(encoding="utf-8")):
+                if any(RISKY.search(b) for b in bash_fences(section)) and not RISKY_CAVEAT.search(section):
                     missing.append(f"{f.relative_to(ROOT)}: {section.splitlines()[0]}")
         self.assertEqual(missing, [])
 

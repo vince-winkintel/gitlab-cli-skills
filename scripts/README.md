@@ -19,6 +19,8 @@ MR test run for an isolated environment: checkout → run tests → post the res
 ./scripts/mr-review-workflow.sh 123 "cargo test" --isolated --approve
 ```
 
+The script calls `glab` itself, so its environment cannot be credential-free: give it a throwaway, least-privilege token created for that sandbox and nothing else, and assume the MR's code can read that token. With `--approve`, the approval still depends on an exit code the MR's code controls.
+
 **What it does:**
 1. Refuses to run unless `--isolated` is given (exit code 2, nothing is checked out)
 2. Checks out the MR locally
@@ -129,7 +131,7 @@ bash scripts/build-claude-skill.sh [--output <path>] [--root <repo-root>]
 
 ### `build-clawhub-skill.sh`
 
-Builds the multi-file ClawHub bundle: the root `SKILL.md`, every `glab-*` sub-skill directory, and `SECURITY.md`. Only `.md`, `.sh`, `.py` and `.yml` files are copied. The output directory is deleted and recreated on each run, and the build fails if `check-skill-bundle.py` reports a problem.
+Builds the multi-file ClawHub bundle: the root `SKILL.md`, every `glab-*` sub-skill directory, and `SECURITY.md`. Only `.md`, `.sh`, `.py` and `.yml` files are copied. The output directory is replaced only after `check-skill-bundle.py` passes, so a failed build leaves the previous output untouched. Inside the repository the output must be under `dist/`, and an existing non-empty directory is replaced only if it is a previous `gitlab-cli-skills` bundle.
 
 ```bash
 bash scripts/build-clawhub-skill.sh [--output <dir>] [--root <repo-root>]
@@ -138,7 +140,7 @@ bash scripts/build-clawhub-skill.sh [--output <dir>] [--root <repo-root>]
 
 ### `check-skill-bundle.py`
 
-Checks a built bundle for relative Markdown links that do not resolve inside it and for files over the size budget. Exits 1 and prints one `BROKEN_LINK` or `TOO_LARGE` line per problem.
+Checks a built bundle for relative Markdown links that do not resolve inside it and for files over the size budget. Link targets must match file names with exact case. Exits 1 and prints one `BROKEN_LINK`, `TOO_LARGE` or `EMPTY_ROOT_SKILL` line per problem. Reference-style links and HTML anchors are not checked.
 
 ```bash
 python3 scripts/check-skill-bundle.py <dir> [--max-skill-bytes 65536] [--max-file-bytes 153600]

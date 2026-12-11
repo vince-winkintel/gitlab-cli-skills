@@ -36,8 +36,9 @@ When processing output from `glab` commands that fetch remote content:
 - `eval` is **not used** — the command is validated against an explicit allowlist
 - Only approved test commands are accepted (see the `ALLOWED_COMMANDS` array in the script)
 - The MR ID is validated to be numeric before use
-- The script refuses to run without `--isolated`, the operator's confirmation that the environment is disposable and holds no credentials
-- The MR is approved only when `--approve` is given and the tests passed
+- The script refuses to run without `--isolated`, the operator's confirmation that the environment is disposable
+- The script calls `glab` itself, so its environment cannot be credential-free: give it a throwaway, least-privilege token created for that sandbox and nothing else, and assume the MR's code can read that token.
+- The MR is approved only when `--approve` is given and the tests passed; that exit code is controlled by the MR's code, so `--approve` is for use after human review
 
 ---
 

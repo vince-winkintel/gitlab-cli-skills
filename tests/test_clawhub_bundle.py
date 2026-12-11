@@ -81,6 +81,20 @@ class CheckerTests(unittest.TestCase):
         self.assertIn("TOO_LARGE SKILL.md: 11 > 10", out)
         self.assertIn("TOO_LARGE ref.md: 30 > 20", out)
 
+    def test_wrong_case_link_is_broken_even_on_case_insensitive_filesystems(self):
+        rc, out = check({"SKILL.md": "[a](ref.md) [b](Sub/x.md)", "Ref.md": "x", "sub/x.md": "x"})
+        self.assertEqual(rc, 1)
+        self.assertIn("BROKEN_LINK SKILL.md: ref.md", out)
+        self.assertIn("BROKEN_LINK SKILL.md: Sub/x.md", out)
+
+    def test_empty_or_missing_root_skill_is_reported(self):
+        rc, out = check({"SKILL.md": "", "glab-x/SKILL.md": "x"})
+        self.assertEqual(rc, 1)
+        self.assertIn("EMPTY_ROOT_SKILL SKILL.md", out)
+        rc, out = check({"glab-x/SKILL.md": "x"})
+        self.assertEqual(rc, 1)
+        self.assertIn("EMPTY_ROOT_SKILL SKILL.md", out)
+
     def test_missing_directory_is_an_error(self):
         result = subprocess.run([sys.executable, str(CHECKER), "/nonexistent/bundle"],
                                 capture_output=True, text=True, timeout=60)
@@ -188,6 +202,66 @@ class BuilderTests(unittest.TestCase):
                                 capture_output=True, text=True, timeout=120)
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue((victim / "keep.txt").is_file())
+
+    def run_builder(self, repo, output, cwd=None):
+        return subprocess.run(["bash", str(repo / BUILDER), "--root", str(repo), "--output", str(output)],
+                              capture_output=True, text=True, timeout=120, cwd=cwd)
+
+    def test_refuses_output_that_is_a_source_skill_directory(self):
+        for target in ("gitlab-cli-skills", "glab-x"):
+            repo = fixture_repo()
+            before = (repo / target / "SKILL.md").read_text(encoding="utf-8")
+            for output, cwd in ((repo / target, None), (target, repo), (f"./{target}/", repo),
+                                (f"glab-x/../{target}", repo)):
+                result = self.run_builder(repo, output, cwd)
+                self.assertNotEqual(result.returncode, 0, (target, output))
+                self.assertEqual((repo / target / "SKILL.md").read_text(encoding="utf-8"), before, (target, output))
+            self.assertEqual({p.name for p in (repo / target).iterdir()}, {"SKILL.md"})
+
+    def test_refuses_in_repo_output_outside_dist(self):
+        repo = fixture_repo()
+        result = self.run_builder(repo, repo / "out")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((repo / "out").exists())
+
+    def test_output_at_dist_itself_does_not_bundle_itself(self):
+        repo = fixture_repo()
+        for _ in range(2):
+            result = self.run_builder(repo, repo / "dist")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(bundled(repo / "dist"), {"SKILL.md", "SECURITY.md", "glab-x/SKILL.md"})
+
+    def test_refuses_to_replace_some_other_skill(self):
+        repo = fixture_repo()
+        other = Path(tempfile.mkdtemp()) / "other-skill"
+        other.mkdir()
+        (other / "SKILL.md").write_text("---\nname: other-skill\n---\n")
+        result = self.run_builder(repo, other)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((other / "SKILL.md").read_text(), "---\nname: other-skill\n---\n")
+
+    def test_refuses_dot_and_dotdot_outputs(self):
+        repo = fixture_repo()
+        for output in (".", "..", "glab-x/.."):
+            result = self.run_builder(repo, output, cwd=repo / "glab-x")
+            self.assertNotEqual(result.returncode, 0, output)
+        self.assertTrue((repo / "glab-x/SKILL.md").is_file())
+        self.assertTrue((repo / "gitlab-cli-skills/SKILL.md").is_file())
+
+    def test_failed_build_leaves_no_bundle_behind(self):
+        repo = fixture_repo()
+        (repo / "glab-x/SKILL.md").write_text("[gone](references/gone.md)")
+        rc, _, d = build(repo)
+        self.assertNotEqual(rc, 0)
+        self.assertFalse(d.exists())
+
+    def test_output_path_with_spaces_and_hash(self):
+        repo = fixture_repo()
+        out = Path(tempfile.mkdtemp()) / "my #1 bundle"
+        result = self.run_builder(repo, out)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Done", result.stdout)
+        self.assertEqual(bundled(out), {"SKILL.md", "SECURITY.md", "glab-x/SKILL.md"})
 
     def test_broken_link_fails_the_build(self):
         repo = fixture_repo()
