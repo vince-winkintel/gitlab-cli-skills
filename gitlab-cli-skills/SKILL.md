@@ -27,9 +27,11 @@ openclaw:
         scope: authenticated API calls only; HTTPS enforced; token never sent over HTTP
     write_access:
       - description: >
-          Scripts in this skill can post comments, resolve threads, and approve
-          merge requests on your behalf. Review scripts/post-inline-comment.py
-          before use in automated or agentic contexts.
+          Scripts in this skill can post comments and resolve threads on your
+          behalf. mr-review-workflow.sh approves a merge request only when run
+          with --approve, and refuses to run MR tests without --isolated.
+          Review scripts/post-inline-comment.py before use in automated or
+          agentic contexts.
 ---
 
 # GitLab CLI Skills
@@ -231,12 +233,16 @@ glab mr merge --when-pipeline-succeeds --remove-source-branch
 # List your review queue
 glab mr list --reviewer=@me --state=opened
 
-# Review an MR
-glab mr checkout 456
-glab mr diff
-npm test
+# Review an MR: description, pipeline status and diff
+glab mr view 456
+glab mr diff 456
+```
 
-# Approve
+> **Running an MR's tests runs code written by the merge request author.** Test scripts, install hooks and build files on the MR branch execute with whatever the shell can reach: glab credentials, SSH keys and exported tokens. Use the MR pipeline result as the default evidence. Run tests locally only in a disposable container or VM that has no glab config, SSH agent or tokens. A passing test run is not a review and must not approve an MR by itself. See [`glab-mr`](../glab-mr/SKILL.md) for the isolated local-test workflow.
+
+After a human has reviewed the diff and the pipeline result:
+
+```bash
 glab mr approve 456
 glab mr note 456 -m "LGTM! Nice work on the error handling."
 ```

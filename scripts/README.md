@@ -6,22 +6,25 @@ Automation scripts for common GitLab CLI workflows.
 
 ### `mr-review-workflow.sh`
 
-Automated MR review: checkout → run tests → approve if passed.
+MR test run for an isolated environment: checkout → run tests → post the result. Approval is opt-in.
+
+**Running an MR's tests runs code written by the merge request author.** Test scripts, install hooks and build files on the MR branch execute with whatever the shell can reach: glab credentials, SSH keys and exported tokens. Use the MR pipeline result as the default evidence. Run tests locally only in a disposable container or VM that has no glab config, SSH agent or tokens. A passing test run is not a review and must not approve an MR by itself.
 
 ```bash
-./scripts/mr-review-workflow.sh <MR_ID> [test_command]
+./scripts/mr-review-workflow.sh <MR_ID> [test_command] --isolated [--approve]
 
 # Examples
-./scripts/mr-review-workflow.sh 123
-./scripts/mr-review-workflow.sh 123 "pnpm test"
-./scripts/mr-review-workflow.sh 123 "cargo test"
+./scripts/mr-review-workflow.sh 123 --isolated
+./scripts/mr-review-workflow.sh 123 "pnpm test" --isolated
+./scripts/mr-review-workflow.sh 123 "cargo test" --isolated --approve
 ```
 
 **What it does:**
-1. Checks out the MR locally
-2. Runs your test command (default: `npm test`)
-3. If tests pass: adds approval comment + approves MR
-4. If tests fail: adds failure comment with details
+1. Refuses to run unless `--isolated` is given (exit code 2, nothing is checked out)
+2. Checks out the MR locally
+3. Runs your test command (default: `npm test`; must be in the script's allowlist)
+4. If tests pass: posts a result comment. With `--approve`, also approves the MR
+5. If tests fail: posts a failure comment and never approves
 
 ### `create-mr-from-issue.sh`
 
