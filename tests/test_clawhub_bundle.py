@@ -87,5 +87,122 @@ class CheckerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
 
 
+def build(root=ROOT):
+    """Run the builder for root into a fresh temp dir; return (rc, output, bundle_dir)."""
+    out_dir = Path(tempfile.mkdtemp()) / "bundle"
+    result = subprocess.run(
+        ["bash", str(Path(root) / BUILDER), "--root", str(root), "--output", str(out_dir)],
+        capture_output=True, text=True, timeout=120,
+    )
+    return result.returncode, result.stdout + result.stderr, out_dir
+
+
+def fixture_repo():
+    """A minimal repo: root skill, one sub-skill, SECURITY.md and the build scripts."""
+    repo = Path(tempfile.mkdtemp()) / "repo"
+    (repo / "gitlab-cli-skills").mkdir(parents=True)
+    (repo / "glab-x").mkdir()
+    (repo / "scripts").mkdir()
+    (repo / "gitlab-cli-skills/SKILL.md").write_text(
+        "---\nname: gitlab-cli-skills\n---\n\n# Root\n\n[x](../glab-x/SKILL.md)\n", encoding="utf-8")
+    (repo / "glab-x/SKILL.md").write_text("# x\n\n[s](../SECURITY.md)\n", encoding="utf-8")
+    (repo / "SECURITY.md").write_text("# Security\n", encoding="utf-8")
+    for name in ("build-clawhub-skill.sh", "check-skill-bundle.py"):
+        shutil.copy(ROOT / "scripts" / name, repo / "scripts" / name)
+    return repo
+
+
+def bundled(directory):
+    return {p.relative_to(directory).as_posix() for p in directory.rglob("*") if p.is_file()}
+
+
+class BuilderTests(unittest.TestCase):
+    def test_real_repo_builds_clean(self):
+        rc, out, d = build()
+        self.assertEqual(rc, 0, out)
+        root_skill = (d / "SKILL.md").read_text(encoding="utf-8")
+        self.assertTrue(root_skill.startswith("---\nname: gitlab-cli-skills\n"))
+        self.assertIn("metadata:", root_skill.split("---")[1])
+        self.assertNotIn("](../glab-", root_skill)
+        self.assertIn("](glab-mr/SKILL.md)", root_skill)
+        self.assertTrue((d / "glab-mr/SKILL.md").is_file())
+        self.assertTrue((d / "glab-mr/scripts/mr-review-workflow.sh").is_file())
+        self.assertTrue((d / "SECURITY.md").is_file())
+        self.assertEqual((d / "glab-mr/SKILL.md").read_bytes(), (ROOT / "glab-mr/SKILL.md").read_bytes())
+
+    def test_every_sub_skill_is_included(self):
+        _, _, d = build()
+        expected = {p.parent.name for p in ROOT.glob("glab-*/SKILL.md")}
+        self.assertGreater(len(expected), 40)
+        self.assertEqual({p.parent.name for p in d.glob("glab-*/SKILL.md")}, expected)
+
+    def test_no_single_file_approaches_the_merged_size(self):
+        _, _, d = build()
+        self.assertLess(max(p.stat().st_size for p in d.rglob("*") if p.is_file()), 153601)
+
+    def test_repo_only_files_are_not_bundled(self):
+        _, _, d = build()
+        names = bundled(d)
+        for unwanted in ("VERSION", "README.md", "LICENSE", "security-audit-99.md", "security-audit-112.md"):
+            self.assertNotIn(unwanted, names)
+        self.assertFalse(any(n.startswith(("tests/", "docs/", ".")) for n in names), sorted(names)[:5])
+
+    def test_scripts_stay_executable(self):
+        _, _, d = build()
+        self.assertTrue(os.access(d / "glab-mr/scripts/mr-review-workflow.sh", os.X_OK))
+
+    def test_stray_and_secret_files_are_not_bundled(self):
+        repo = fixture_repo()
+        (repo / "glabcfg-test").mkdir()
+        (repo / "glabcfg-test/config.yml").write_text("token: x")
+        (repo / "glab-x/.env").write_text("GITLAB_TOKEN=x")
+        (repo / "glab-x/notes.txt").write_text("x")
+        (repo / "glab-x/.hidden.md").write_text("x")
+        rc, out, d = build(repo)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(bundled(d), {"SKILL.md", "SECURITY.md", "glab-x/SKILL.md"})
+
+    def test_rebuild_removes_stale_files(self):
+        repo = fixture_repo()
+        _, _, d = build(repo)
+        (d / "glab-old").mkdir()
+        (d / "glab-old/SKILL.md").write_text("stale")
+        subprocess.run(["bash", str(repo / BUILDER), "--root", str(repo), "--output", str(d)],
+                       check=True, capture_output=True, timeout=120)
+        self.assertFalse((d / "glab-old").exists())
+
+    def test_default_output_inside_root_is_not_bundled_into_itself(self):
+        repo = fixture_repo()
+        for _ in range(2):
+            subprocess.run(["bash", str(repo / BUILDER), "--root", str(repo)],
+                           check=True, capture_output=True, timeout=120)
+        d = repo / "dist/clawhub/gitlab-cli-skills"
+        self.assertEqual(bundled(d), {"SKILL.md", "SECURITY.md", "glab-x/SKILL.md"})
+
+    def test_refuses_to_replace_a_directory_that_is_not_a_bundle(self):
+        repo = fixture_repo()
+        victim = Path(tempfile.mkdtemp()) / "important"
+        victim.mkdir()
+        (victim / "keep.txt").write_text("keep")
+        result = subprocess.run(["bash", str(repo / BUILDER), "--root", str(repo), "--output", str(victim)],
+                                capture_output=True, text=True, timeout=120)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue((victim / "keep.txt").is_file())
+
+    def test_broken_link_fails_the_build(self):
+        repo = fixture_repo()
+        (repo / "glab-x/SKILL.md").write_text("[gone](references/gone.md)")
+        rc, out, _ = build(repo)
+        self.assertNotEqual(rc, 0)
+        self.assertIn("BROKEN_LINK glab-x/SKILL.md: references/gone.md", out)
+
+    def test_merged_claude_build_still_works(self):
+        out = Path(tempfile.mkdtemp()) / "claude-skill.zip"
+        subprocess.run(["bash", str(ROOT / "scripts/build-claude-skill.sh"), "--output", str(out)],
+                       check=True, capture_output=True, timeout=120)
+        names = [n for n in zipfile.ZipFile(out).namelist() if not n.endswith("/")]
+        self.assertEqual(names, ["gitlab-cli-skills/SKILL.md"])
+
+
 if __name__ == "__main__":
     unittest.main()

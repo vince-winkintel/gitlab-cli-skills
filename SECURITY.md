@@ -49,7 +49,7 @@ When processing output from `glab` commands that fetch remote content:
 - Docker troubleshooting reports only the selected registry's helper status;
   it must not print the configuration file or raw credential values.
 
-The [issue #99 audit disposition](security-audit-99.md) records the published
+The [issue #99 audit disposition](https://github.com/vince-winkintel/gitlab-cli-skills/blob/main/security-audit-99.md) records the published
 package evidence, remediation, verification boundaries, and scanner limitations.
 
 ---

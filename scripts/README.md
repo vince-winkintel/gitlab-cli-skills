@@ -115,6 +115,35 @@ Sync your fork with upstream repository.
 2. Merges upstream changes into local branch
 3. Pushes to your fork's origin
 
+## Build and Packaging Scripts
+
+These build release artifacts from the repository. They do not call `glab` and do not publish anything.
+
+### `build-claude-skill.sh`
+
+Builds `claude-skill.zip`, a single merged `SKILL.md` for Claude.ai organization skills (which require exactly one file).
+
+```bash
+bash scripts/build-claude-skill.sh [--output <path>] [--root <repo-root>]
+```
+
+### `build-clawhub-skill.sh`
+
+Builds the multi-file ClawHub bundle: the root `SKILL.md`, every `glab-*` sub-skill directory, and `SECURITY.md`. Only `.md`, `.sh`, `.py` and `.yml` files are copied. The output directory is deleted and recreated on each run, and the build fails if `check-skill-bundle.py` reports a problem.
+
+```bash
+bash scripts/build-clawhub-skill.sh [--output <dir>] [--root <repo-root>]
+# Default output: ./dist/clawhub/gitlab-cli-skills/
+```
+
+### `check-skill-bundle.py`
+
+Checks a built bundle for relative Markdown links that do not resolve inside it and for files over the size budget. Exits 1 and prints one `BROKEN_LINK` or `TOO_LARGE` line per problem.
+
+```bash
+python3 scripts/check-skill-bundle.py <dir> [--max-skill-bytes 65536] [--max-file-bytes 153600]
+```
+
 ## Usage Tips
 
 **Make scripts available globally:**
