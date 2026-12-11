@@ -1,17 +1,75 @@
 #!/bin/bash
 # MR Review Workflow Script
-# Automates: checkout MR → run tests → post result as comment → approve if passed
+# Automates: checkout MR → run an allowlisted test command → post the result as a note.
+# Approves only when --approve is given AND the tests passed.
+#
+# WARNING: running an MR's tests runs code written by the merge request author.
+# Test scripts, install hooks and build files on the MR branch execute with
+# whatever this shell can reach (glab credentials, SSH keys, exported tokens).
+# Run this only in a disposable container or VM that holds none of those, and
+# pass --isolated to confirm that is where you are.
 
 set -e
 
-MR_ID="$1"
-TEST_COMMAND="${2:-npm test}"
+usage() {
+    echo "Usage: $0 <MR_ID> [test_command] --isolated [--approve]" >&2
+    echo "" >&2
+    echo "  --isolated  Required. Confirms this is a disposable environment with no" >&2
+    echo "              glab config, SSH agent or tokens you care about." >&2
+    echo "  --approve   Also approve the MR when the tests pass. Off by default:" >&2
+    echo "              a passing test run is not a review." >&2
+    echo "" >&2
+    echo "Example: $0 123 --isolated" >&2
+    echo "Example: $0 123 'pnpm test' --isolated --approve" >&2
+}
+
+MR_ID=""
+TEST_COMMAND=""
+ISOLATED=false
+APPROVE=false
+POSITIONAL_COUNT=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --isolated) ISOLATED=true ;;
+        --approve)  APPROVE=true ;;
+        --*)
+            echo "❌ Error: Unknown option: $arg" >&2
+            usage
+            exit 2
+            ;;
+        *)
+            POSITIONAL_COUNT=$((POSITIONAL_COUNT + 1))
+            case "$POSITIONAL_COUNT" in
+                1) MR_ID="$arg" ;;
+                2) TEST_COMMAND="$arg" ;;
+                *)
+                    echo "❌ Error: Unexpected argument: $arg" >&2
+                    usage
+                    exit 2
+                    ;;
+            esac
+            ;;
+    esac
+done
+
+TEST_COMMAND="${TEST_COMMAND:-npm test}"
 
 if [ -z "$MR_ID" ]; then
-    echo "Usage: $0 <MR_ID> [test_command]"
-    echo "Example: $0 123"
-    echo "Example: $0 123 'pnpm test'"
-    exit 1
+    usage
+    exit 2
+fi
+
+if [ "$ISOLATED" = false ]; then
+    echo "❌ Refusing to run: this script runs code written by the merge request author." >&2
+    echo "" >&2
+    echo "The MR's test scripts, install hooks and build files would execute with" >&2
+    echo "everything this shell can reach: glab credentials, SSH keys, exported tokens." >&2
+    echo "Prefer the MR pipeline result (glab mr view $MR_ID) as evidence." >&2
+    echo "" >&2
+    echo "To run local tests anyway, use a disposable container or VM that holds no" >&2
+    echo "glab config, SSH agent or tokens, and pass --isolated to confirm it." >&2
+    exit 2
 fi
 
 # Validate MR_ID is numeric to prevent injection
@@ -20,8 +78,10 @@ if ! [[ "$MR_ID" =~ ^[0-9]+$ ]]; then
     exit 1
 fi
 
-# Validate TEST_COMMAND against allowlist to prevent arbitrary code execution.
-# eval is intentionally NOT used here — see SECURITY.md for rationale.
+# Validate TEST_COMMAND against an allowlist so the argument cannot inject shell.
+# eval is intentionally NOT used here. The allowlist does not make the tests
+# themselves safe: an allowed command still runs MR-controlled code.
+# See SECURITY.md.
 ALLOWED_COMMANDS=("npm test" "pnpm test" "yarn test" "make test" "cargo test" "go test ./..." "bundle exec rspec" "pytest" "mvn test" "gradle test")
 COMMAND_ALLOWED=false
 for allowed in "${ALLOWED_COMMANDS[@]}"; do
@@ -50,13 +110,20 @@ echo "🧪 Running tests: $TEST_COMMAND"
 if $TEST_COMMAND; then
     echo "✅ Tests passed!"
 
-    echo "📝 Adding approval comment..."
-    glab mr note "$MR_ID" -m "✅ Tests passed locally - approving"
+    if [ "$APPROVE" = true ]; then
+        echo "📝 Adding approval comment..."
+        glab mr note "$MR_ID" -m "✅ Tests passed locally - approving"
 
-    echo "👍 Approving MR..."
-    glab mr approve "$MR_ID"
+        echo "👍 Approving MR (--approve)..."
+        glab mr approve "$MR_ID"
 
-    echo "✨ Review complete - MR approved"
+        echo "✨ Review complete - MR approved"
+    else
+        echo "📝 Adding result comment..."
+        glab mr note "$MR_ID" -m "✅ Tests passed locally (not an approval)"
+
+        echo "✨ Tests passed - MR not approved (pass --approve to approve after review)"
+    fi
 else
     echo "❌ Tests failed!"
 
