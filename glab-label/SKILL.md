@@ -26,6 +26,8 @@ glab label edit bug --color "#CC0000" --description "Software defects"
 glab label delete bug
 ```
 
+Deleting a label is permanent and removes it from every issue and merge request that carries it.
+
 ## Decision: Project vs Group Labels?
 
 ```
@@ -85,6 +87,9 @@ glab label list --per-page 100 > labels.txt
 When GitLab supplies a total in its pagination response, the text header reports that real total label count rather than merely the number returned on the current page. Use `--page` and `--per-page` to retrieve additional pages; do not infer that every label is present just because the displayed total is larger than the rows shown.
 
 **Delete deprecated labels:**
+
+Deleting a label is permanent and removes it from every issue and merge request that carries it. Confirm each label name with a human first.
+
 ```bash
 glab label delete old-label-1
 glab label delete old-label-2

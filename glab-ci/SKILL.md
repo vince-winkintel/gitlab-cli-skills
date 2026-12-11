@@ -228,6 +228,9 @@ glab ci cancel job <job-id> --force
 Use `--force` sparingly: it is intended for stuck or otherwise hard-to-cancel jobs, not as the default cancellation path.
 
 **Delete old pipeline:**
+
+Deleting a pipeline is permanent: its jobs, logs and artifacts go with it. Confirm the pipeline ID and project with a human first.
+
 ```bash
 glab ci delete <pipeline-id>
 ```

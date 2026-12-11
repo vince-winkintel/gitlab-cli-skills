@@ -20,9 +20,11 @@ glab runner list
 # Pause a runner
 glab runner update <runner-id> --pause
 
-# Delete a runner
+# Delete a runner (permanent; see Delete a Runner below)
 glab runner delete <runner-id>
 ```
+
+Deleting a runner is permanent: it must be registered again to return, and jobs that need it stay pending. Confirm the runner ID with a human first; pausing is the reversible alternative.
 
 ## Common Workflows
 

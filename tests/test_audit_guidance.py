@@ -28,6 +28,28 @@ def bash_fences(text):
     return FENCE.findall(text)
 
 
+HEADING = re.compile(r"^#{1,6} ")
+
+
+def sections(text):
+    """Split at every Markdown heading outside fenced blocks; heading line first."""
+    out, current, in_fence = [], [], False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+        elif not in_fence and HEADING.match(line):
+            out.append("\n".join(current))
+            current = []
+        current.append(line)
+    out.append("\n".join(current))
+    return [s for s in out if s.strip()]
+
+
+# Subcommand words only: flags such as --remove-source-branch and `--help` lookups are not matched.
+DESTRUCTIVE = re.compile(r"^\s*glab .*\s(delete|revoke|remove)\b(?!.*--help)", re.M)
+CAVEAT = re.compile(r"destructive|irreversible|permanent|cannot be undone", re.I)
+
+
 def read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
 
@@ -69,6 +91,27 @@ class MrReviewGuidanceTests(unittest.TestCase):
 
     def test_security_md_does_not_overclaim_allowlist(self):
         self.assertNotIn("To prevent arbitrary code execution", read("SECURITY.md"))
+
+
+class DestructiveActionTests(unittest.TestCase):
+    def test_sections_split_outside_fences_only(self):
+        text = "# A\nx\n```bash\n# not a heading\n```\n## B\ny"
+        self.assertEqual([s.splitlines()[0] for s in sections(text)], ["# A", "## B"])
+
+    def test_destructive_commands_have_a_caveat_in_their_section(self):
+        missing = []
+        for f in skill_files():
+            for section in sections(f.read_text(encoding="utf-8")):
+                if any(DESTRUCTIVE.search(b) for b in bash_fences(section)) and not CAVEAT.search(section):
+                    missing.append(f"{f.relative_to(ROOT)}: {section.splitlines()[0]}")
+        self.assertEqual(missing, [])
+
+    def test_repo_delete_warning_names_the_blast_radius(self):
+        section = next(s for s in sections(read("glab-repo/SKILL.md")) if "glab repo delete group/project" in s)
+        self.assertEqual(section.splitlines()[0], "### Delete repository")
+        for word in ("permanent", "issues", "merge requests", "pipelines", "registr",
+                     "explicit human confirmation", "archiv"):
+            self.assertIn(word, section.lower())
 
 
 if __name__ == "__main__":

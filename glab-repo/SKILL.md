@@ -193,7 +193,10 @@ glab repo archive download main --format zip
 glab repo transfer my-project --target-namespace new-group
 ```
 
-**Delete repository:**
+### Delete repository
+
+> **Destructive and permanent.** Deleting a project removes its repository, issues, merge requests, pipelines and job logs, container and package registries, wiki, and project-scoped tokens and variables. It needs explicit human confirmation of the exact `group/project` path before the command is run; do not add `--yes`. Archiving the project in GitLab keeps everything read-only and is the reversible alternative.
+
 ```bash
 glab repo delete group/project
 ```
@@ -234,6 +237,9 @@ glab repo members add @username --access-level maintainer
 ```
 
 **Remove member:**
+
+Removing a member is destructive: their access ends immediately and returns only if someone adds them again at the right access level. Confirm the username and project with a human first.
+
 ```bash
 glab repo members remove @username
 ```

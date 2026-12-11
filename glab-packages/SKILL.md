@@ -33,9 +33,11 @@ glab packages upload ./build/app.zip --name my-package --version 1.0.0
 # Download a generic package file
 glab packages download --name my-package --version 1.0.0 --filename app.zip
 
-# Delete a package by numeric ID after listing packages
+# Delete a package by numeric ID after listing packages (permanent; see Delete packages)
 glab packages delete 12345 --yes
 ```
+
+Package deletion is permanent. Confirm the numeric ID with a human before using `--yes`.
 
 ## Filtering
 
@@ -109,6 +111,8 @@ Download is limited to **generic** package files and requires `--name`, `--versi
 For downloads with duplicate filenames, checksum verification uses the newest matching package file (the highest file ID).
 
 ## Delete packages
+
+Deleting a package is permanent and removes all of its files; anything that depends on that version will fail to download it. Confirm the numeric ID and project with a human first.
 
 ```bash
 # Find the package ID first

@@ -444,7 +444,7 @@ glab mr note draft publish 123 \
 # Inspect the selected draft before changing it
 glab mr note draft list 123 --output json
 glab mr note draft update 123 456 -m "Revised finding"
-# Delete only after explicit approval; this affects your pending review
+# Delete only after explicit approval; this permanently removes the pending comment
 glab mr note draft delete 123 456 --yes
 ```
 
