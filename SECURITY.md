@@ -29,11 +29,16 @@ When processing output from `glab` commands that fetch remote content:
 
 ## Command Execution Safety
 
-`scripts/mr-review-workflow.sh` accepts a test command as an argument. To prevent arbitrary code execution:
+`scripts/mr-review-workflow.sh` accepts a test command as an argument. The allowlist prevents shell injection through the test-command argument. It does not make the tests safe:
+
+**Running an MR's tests runs code written by the merge request author.** Test scripts, install hooks and build files on the MR branch execute with whatever the shell can reach: glab credentials, SSH keys and exported tokens. Use the MR pipeline result as the default evidence. Run tests locally only in a disposable container or VM that has no glab config, SSH agent or tokens. A passing test run is not a review and must not approve an MR by itself.
 
 - `eval` is **not used** — the command is validated against an explicit allowlist
 - Only approved test commands are accepted (see the `ALLOWED_COMMANDS` array in the script)
 - The MR ID is validated to be numeric before use
+- The script refuses to run without `--isolated`, the operator's confirmation that the environment is disposable
+- The script calls `glab` itself, so its environment cannot be credential-free: give it a throwaway, least-privilege token created for that sandbox and nothing else, and assume the MR's code can read that token.
+- The MR is approved only when `--approve` is given and the tests passed; that exit code is controlled by the MR's code, so `--approve` is for use after human review
 
 ---
 
@@ -45,7 +50,7 @@ When processing output from `glab` commands that fetch remote content:
 - Docker troubleshooting reports only the selected registry's helper status;
   it must not print the configuration file or raw credential values.
 
-The [issue #99 audit disposition](security-audit-99.md) records the published
+The [issue #99 audit disposition](https://github.com/vince-winkintel/gitlab-cli-skills/blob/main/security-audit-99.md) records the published
 package evidence, remediation, verification boundaries, and scanner limitations.
 
 ---

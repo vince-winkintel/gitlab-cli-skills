@@ -78,6 +78,8 @@ glab runner-controller update 42 --description "Prod" --state enabled
 
 ### Delete Controller
 
+Deleting a controller is permanent and removes its scopes and tokens. Have a human confirm the controller ID before running it, and before adding `--force`.
+
 ```bash
 # Delete with confirmation prompt
 glab runner-controller delete 42
@@ -115,6 +117,8 @@ glab runner-controller scope create 42 --runner 5,10
 ```
 
 ### Remove Scopes
+
+Removing a scope is destructive: the controller stops managing those runners immediately. Have a human confirm the controller and runner IDs before adding `--force`.
 
 ```bash
 # Remove the instance-level scope
@@ -181,6 +185,8 @@ glab runner-controller token rotate 42 1 --force --output json
 - Key rotation before employee departure
 
 #### 4. Revoke Token
+
+Revocation is permanent: anything still using the token loses access at once and the token cannot be restored. Have a human confirm the controller and token IDs before adding `--force`.
 
 ```bash
 # Revoke token 1 (with confirmation)

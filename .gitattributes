@@ -3,5 +3,6 @@ LICENSE export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
 RELEASE_NOTES_BEST_PRACTICE.md export-ignore
-SECURITY.md export-ignore
 security-audit-99.md export-ignore
+security-audit-112.md export-ignore
+docs export-ignore

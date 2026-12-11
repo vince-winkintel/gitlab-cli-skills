@@ -70,6 +70,8 @@ Aliases: `tag ls`, `tag show`, and `tag del`.
 
 Bulk deletion is scheduled asynchronously by GitLab. Matching tags may remain visible until the background deletion job completes.
 
+Bulk tag deletion is destructive and cannot be undone once the job runs. Have a human confirm the repository ID and every regex before adding `--yes`.
+
 ```bash
 # Schedule tags matching a regex for deletion
 glab container-registry tag delete <repository-id> \

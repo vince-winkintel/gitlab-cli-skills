@@ -99,6 +99,17 @@ bash scripts/build-claude-skill.sh
 # Output: ./claude-skill.zip
 ```
 
+### ClawHub
+
+ClawHub gets a multi-file bundle: a routing `SKILL.md`, each `glab-*` sub-skill in its own directory, and the reference and script files they link to. Do not publish `claude-skill.zip` to ClawHub; its single merged file is too large for the security scanners to read in full.
+
+```bash
+bash scripts/build-clawhub-skill.sh
+# Output: ./dist/clawhub/gitlab-cli-skills/
+```
+
+The build fails if any relative link does not resolve inside the bundle or any file exceeds the size budget (64 KiB per `SKILL.md`, 150 KiB for any other file). It copies only `.md`, `.sh`, `.py` and `.yml` files from directories that contain a `SKILL.md`, never follows symlinks, and does not publish anything. It works from a git clone or a release source archive.
+
 ## Usage
 
 Skills are automatically activated when relevant tasks are detected. Example prompts:

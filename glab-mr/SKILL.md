@@ -218,10 +218,17 @@ glab mr create --draft --title "WIP: Feature X"
    glab mr list --reviewer=@me --state=opened
    ```
 
-2. **Checkout and test:**
+2. **Inspect the change and its pipeline:**
+   ```bash
+   glab mr view 123
+   glab mr diff 123
+   ```
+
+   > **Running an MR's tests runs code written by the merge request author.** Test scripts, install hooks and build files on the MR branch execute with whatever the shell can reach: glab credentials, SSH keys and exported tokens. Use the MR pipeline result as the default evidence. Run tests locally only in a disposable container or VM that has no glab config, SSH agent or tokens. A passing test run is not a review and must not approve an MR by itself.
+
+   To read or run the branch inside an isolated environment:
    ```bash
    glab mr checkout 123
-   npm test
    ```
 
 3. **Leave feedback:**
@@ -273,11 +280,14 @@ glab mr create --draft --title "WIP: Feature X"
 For repetitive review tasks, use the automation script bundled with this skill
 under `scripts/` (paths below are relative to the skill's own directory):
 ```bash
-scripts/mr-review-workflow.sh 123
-scripts/mr-review-workflow.sh 123 "pnpm test"
+# Run the default test command and post the result; never approves
+scripts/mr-review-workflow.sh 123 --isolated
+
+# Also approve when the tests pass, after a human has reviewed the MR
+scripts/mr-review-workflow.sh 123 "pnpm test" --isolated --approve
 ```
 
-This automatically: checks out → runs tests → posts result → approves if passed.
+The script checks out the MR, runs an allowlisted test command and posts the result as a note. It refuses to run without `--isolated`, and approves only when `--approve` is also given. The warning above applies. The script calls `glab` itself, so its environment cannot be credential-free: give it a throwaway, least-privilege token created for that sandbox and nothing else, and assume the MR's code can read that token. Pass `--isolated` only inside that environment. With `--approve`, the approval still depends on an exit code the MR's code controls, so use it only after a human has reviewed the MR.
 
 ### Merge strategies
 
@@ -334,7 +344,7 @@ glab mr merge 123
 - Use `glab mr create --auto-merge` to request auto-merge up front, or `glab mr merge --when-pipeline-succeeds` on an existing MR
 
 **Automation:**
-- Script: `scripts/mr-review-workflow.sh` for automated review + test workflow
+- Script: `scripts/mr-review-workflow.sh` for an isolated test run that posts its result (approval is opt-in with `--approve`)
 
 ## Listing and targeting MR discussions
 
@@ -434,7 +444,7 @@ glab mr note draft publish 123 \
 # Inspect the selected draft before changing it
 glab mr note draft list 123 --output json
 glab mr note draft update 123 456 -m "Revised finding"
-# Delete only after explicit approval; this affects your pending review
+# Delete only after explicit approval; this permanently removes the pending comment
 glab mr note draft delete 123 456 --yes
 ```
 

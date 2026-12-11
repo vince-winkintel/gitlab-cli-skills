@@ -181,15 +181,9 @@ GITLAB_HOST=gitlab.com
 
 Keep these env files outside version control, restrict their permissions (for example `chmod 600`), be mindful of backup exposure, and use least-privilege bot/service-account tokens.
 
-Load plain `KEY=value` env files like this so the variables are exported to `glab`:
+Load plain `KEY=value` env files with exported variables so `glab` sees them. The exact clear-and-load commands are in [`glab-auth` → Agentic and multi-account setups](../glab-auth/SKILL.md#agentic-and-multi-account-setups).
 
-```bash
-set -a
-source ~/.config/openclaw/env/gitlab-<agent>.env
-set +a
-```
-
-A plain `source ~/.config/openclaw/env/gitlab-<agent>.env` updates the current shell but may leave the values unexported. In that case `glab` can miss the env overrides and silently reuse stored auth from the active global config file.
+A plain `source` of the env file updates the current shell but may leave the values unexported. In that case `glab` can miss the env overrides and silently reuse stored auth from the active global config file.
 
 Use distinct GitLab bot/service accounts when agents need distinct visible identities. Multiple PATs on one GitLab user still act as that same user.
 
