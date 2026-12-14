@@ -1,5 +1,18 @@
 # glab config help
 
+The retained help fences below are historical and unchanged; v1.139.0 behavior is described in authored source-backed sections.
+
+## Host scope and effective destinations (glab v1.139.0+)
+
+`host` and every per-host key (including token, API host, TLS, proxy, custom headers and registry domains) now skip repository-local configuration, as global-only executable and managed-state keys already do. An unscoped `config set host` or per-host key errors rather than widening a local choice. Use `host --global` for a global default and `--host <hostname>` for per-host settings; select a repository with a trusted remote or explicit `--repo`. Ignored local values are not deleted automatically. This does not make environment or global values trusted.
+
+Before credential/config writes, resolve `glab config path` and `glab config path --dir` without displaying the file. Nonempty `GLAB_CONFIG_DIR` wins even if its file does not exist; otherwise an existing `~/.config/glab-cli/config.yml` wins, then the platform XDG user directory. Reads may fall through to system `XDG_CONFIG_DIRS`; persistence still targets the user directory from `ConfigDir()`, not a system defaults file. Global and per-host writes use that effective `config.yml`, with sibling temporary-file replacement. Local eligible settings use the Git common directory's `glab-cli/config.yml`, unless an existing legacy per-worktree file takes precedence. Inspect actual paths, symlinks, ancestors and credential consumers privately before approving access.
+
+Environment lookup uses the **first nonempty** listed value: host `GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`; access token `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN`, `OAUTH_TOKEN`. For `artifact_central_domains` (v1.139.0+), check `GLAB_ARTIFACT_CENTRAL_DOMAINS` then `ARTIFACT_CENTRAL_DOMAINS`. Through v1.138.0, `artifact_registry_domains` instead uses `GLAB_ARTIFACT_REGISTRY_DOMAINS` then `ARTIFACT_REGISTRY_DOMAINS`. The old names are not aliases in v1.139.0; the Docker helper reads domain mappings from the global file, not these variables. Empty values do not mask later aliases. `GLAB_PROXY` overrides API proxy configuration. Environment lookup can be disabled by specific credential clients, notably Docker; do not apply generic precedence to those paths. `--global` get reads the global configuration rather than environment/local overrides. Never put token values in `config set` argv examples.
+
+Source: [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/schema.go), [config.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/config.go), [config_file.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/config_file.go), [config_set.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/config/set/config_set.go), [config_get.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/config/get/config_get.go).
+
+
 ## Unified global-only program settings
 
 The v1.137.0 source folds the internal `RunsProgram` classification into `GlobalOnly`. It preserves the v1.133.0+ restriction: repository-local `editor` (including aliases), `browser`, `glab_pager` and managed binary paths cannot select executables; reads skip local values and `config set` routes these settings to global configuration. This refactor does not raise that compatibility minimum or make environment/global executable values trusted.

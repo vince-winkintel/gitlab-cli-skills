@@ -18,7 +18,7 @@ A collection of skills for AI coding agents following the Agent Skills format. T
 - [`gitlab-cli-skills`](./gitlab-cli-skills) — top-level overview, routing, and shared workflows
 - [`glab-alias`](./glab-alias)
 - [`glab-api`](./glab-api)
-- [`glab-artifact-registry`](./glab-artifact-registry)
+- [`glab-artifact-registry`](./glab-artifact-registry) — stable skill name for `glab artifact-central` (`ac`), Go publishing and legacy `artifact-registry` (`ar`)
 - [`glab-attestation`](./glab-attestation)
 - [`glab-auth`](./glab-auth)
 - [`glab-autoflow`](./glab-autoflow) — Experimental GitLab Relay workflow start/get/send/cancel with protected token handoff

@@ -5,6 +5,15 @@ description: Make direct GitLab REST API calls for advanced queries and operatio
 
 # glab api
 
+## Raw API JSON filtering (glab v1.139.0+)
+
+`glab api user --jq '.username'` filters successful JSON responses with the built-in jq evaluator; strings print raw and other values as compact JSON, one per line. It requires `--output json` (the default), so `--output ndjson --jq ...` fails before the request. The expression is parsed before execution. Non-JSON, HTTP error and GraphQL-error responses remain unfiltered; empty bodies print nothing. Malformed/trailing JSON errors instead of silently filtering a prefix. Large integers retain precision, and `<`, `>` and `&` are not HTML-escaped.
+
+`--paginate --jq '.[].title'` evaluates each page separately. For aggregate operations use `glab api issues --paginate --output ndjson | jq -s 'length'`. `--include` still prints HTTP headers; `--silent` suppresses the body. Filtering does not change method, mutation, authentication or pagination semantics. The raw API path calls its HTTP client directly; this change does not add the shared client-go retry policy or the Dependency Firewall's specialized 429 gate to `glab api`. Do not automatically replay a write after a filter/output failure.
+
+Source: [api.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/api/api.go), [jq_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/cmdutils/jq_flag.go), [jq_filter.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/iostreams/jq_filter.go), [client.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/api/client.go).
+
+
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
 > **Help provenance — capture key `206ebab4f`:** official macOS arm64 release binary, source commit `206ebab4fc3fa590b720d2885ac890c195c46650`; binary archive SHA-256 `905271694af2dd68cc254d9a2f3dae80036e5c752a82ea16dec5220f4bff1de7`. Applies only to adjacent `206ebab4f` markers; complete binary stdout is preserved except trailing spaces/tabs. Historical references retain their own provenance. This attribution is kept inline for single-file exports that omit references and VERSION.
@@ -384,13 +393,13 @@ review as a file. Use `--raw-field` only for an intentional string.
 
 ## Built-in JSON filtering with `--jq`
 
-Commands that print JSON through `IOStreams.PrintJSON` can expose a built-in `--jq` flag. Prefer built-in `--jq` for simple extraction/filtering when the command supports it, because the filtering happens inside `glab` and avoids a separate shell pipe.
+Commands that print JSON through `IOStreams.PrintJSON`, and raw `glab api` in v1.139.0+, can expose a built-in `--jq` flag. Prefer built-in `--jq` for simple extraction/filtering when the command supports it, because the filtering happens inside `glab` and avoids a separate shell pipe.
 
 Rules of thumb:
 - If the command has `--output` or `--output-format`, pass the JSON mode too: `--output=json` or `--output-format=json`. `--jq` fails fast if the output flag is still text.
 - Commands that always emit JSON and have no output-format flag can use `--jq` directly.
 - Use external `jq` when you need non-JSON inputs, newline-delimited JSON processing, streaming over very large outputs, or jq options not available through glab's embedded filter.
-- When a command fails under `--output=json`, glab writes a JSON error object to stdout while retaining the human-readable error on stderr and a nonzero exit status. Check the exit status first; do not mistake a parseable error object for successful data.
+- For structured `IOStreams.PrintJSON` commands (not the raw API error-response path), when a command fails under `--output=json`, glab writes a JSON error object to stdout while retaining the human-readable error on stderr and a nonzero exit status. Check the exit status first; do not mistake a parseable error object for successful data.
 
 ```bash
 # Built-in filtering on a structured-output command
