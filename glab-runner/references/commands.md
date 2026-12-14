@@ -4,7 +4,14 @@ The retained help fences below are historical and unchanged; v1.139.0 behavior i
 
 ## Create a runner (glab v1.139.0+)
 
-`glab runner create` creates a remote runner via the user-runner API; it does not install or register a local runner process. Approve the host, scope, settings and protected credential-output destination first. Default scope is the current project; `--repo/-R`, `--group/-g` and `--instance/-i` are mutually exclusive. Unset `GITLAB_REPO` before group/instance creation. Host selection still uses the repository context when available. Project/group scope requires Owner or administrator with Owner registration enabled; instance scope requires administrator. The access token needs `create_runner`, plus `read_api` or `api` for group/project lookups.
+`glab runner create` creates a remote runner via the user-runner API; it does not install or register a local runner process. Approve the host, scope, settings and protected credential-output destination first. Default scope is the current project; `--repo/-R`, `--group/-g` and `--instance/-i` are mutually exclusive. Unset `GITLAB_REPO` before group/instance creation. Host selection still uses the repository context when available. The access token needs `create_runner`, plus `read_api` or `api` for group/project lookups.
+
+For [POST /user/runners](https://docs.gitlab.com/api/users/#create-a-runner-linked-to-a-user), the API and glab v1.139.0 help document these prerequisites:
+
+- Project or group: Owner of the target project or group, or instance administrator. For Owners, [runner registration](https://docs.gitlab.com/administration/settings/continuous_integration/#control-runner-registration) must allow members of that project or group to create runners.
+- Instance: instance administrator only.
+
+The [project runner UI guide](https://docs.gitlab.com/ci/runners/runners_scope/#create-a-project-runner-with-a-runner-authentication-token) lists Maintainer. Glab delegates authorization to GitLab. For a project Maintainer, verify the target server's API permissions and registration policy rather than assuming access or requesting a role change.
 
 Flags include `--description`, repeated/comma-separated `--tag`, `--pause`, `--locked`, `--run-untagged`, `--access-level` (`not_protected` or `ref_protected`), `--maintenance-note` (documented maximum 1024 characters), and `--maximum-timeout` in seconds. Only explicitly changed optional flags are submitted: omitted false/zero values are not server-default promises. This command is excluded from MCP.
 

@@ -11,7 +11,7 @@ description: Manage glab CLI configuration settings including defaults, preferen
 
 Before credential/config writes, resolve `glab config path` and `glab config path --dir` without displaying the file. Nonempty `GLAB_CONFIG_DIR` wins even if its file does not exist; otherwise an existing `~/.config/glab-cli/config.yml` wins, then the platform XDG user directory. Reads may fall through to system `XDG_CONFIG_DIRS`; persistence still targets the user directory from `ConfigDir()`, not a system defaults file. Global and per-host writes use that effective `config.yml`, with sibling temporary-file replacement. Local eligible settings use the Git common directory's `glab-cli/config.yml`, unless an existing legacy per-worktree file takes precedence. Inspect actual paths, symlinks, ancestors and credential consumers privately before approving access.
 
-Environment lookup uses the **first nonempty** listed value: host `GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`; access token `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN`, `OAUTH_TOKEN`; Artifact Central domain setting `GLAB_ARTIFACT_CENTRAL_DOMAINS`, `ARTIFACT_CENTRAL_DOMAINS`. Empty values do not mask later aliases. `GLAB_PROXY` overrides API proxy configuration. Environment lookup can be disabled by specific credential clients, notably Docker; do not apply generic precedence to those paths. `--global` get reads the global configuration rather than environment/local overrides. Never put token values in `config set` argv examples.
+Environment lookup uses the **first nonempty** listed value: host `GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`; access token `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN`, `OAUTH_TOKEN`. For `artifact_central_domains` (v1.139.0+), check `GLAB_ARTIFACT_CENTRAL_DOMAINS` then `ARTIFACT_CENTRAL_DOMAINS`. Through v1.138.0, `artifact_registry_domains` instead uses `GLAB_ARTIFACT_REGISTRY_DOMAINS` then `ARTIFACT_REGISTRY_DOMAINS`. The old names are not aliases in v1.139.0; the Docker helper reads domain mappings from the global file, not these variables. Empty values do not mask later aliases. `GLAB_PROXY` overrides API proxy configuration. Environment lookup can be disabled by specific credential clients, notably Docker; do not apply generic precedence to those paths. `--global` get reads the global configuration rather than environment/local overrides. Never put token values in `config set` argv examples.
 
 Source: [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/schema.go), [config.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/config.go), [config_file.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/config_file.go), [config_set.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/config/set/config_set.go), [config_get.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/config/get/config_get.go).
 
@@ -81,9 +81,10 @@ Global output color is controlled by `GLAB_COLOR=auto|never|always` or the globa
 
 ## Overview
 
-Authored synopsis (not a binary capture). The complete captured help, including
+Authored synopsis (not a binary capture). The complete historical help, including
 per-key environment aliases, scope, and warnings, is in
-[references/commands.md](references/commands.md#config).
+[references/commands.md](references/commands.md#config). It shows the pre-v1.139.0
+registry key; use the version-specific names below.
 
 - Global behavior: `branch_prefix`, `browser`, `check_update`, `color`, `debug`,
   `display_hyperlinks`, `duo_cli_auto_download`, `duo_cli_auto_run`, `editor`,
@@ -91,7 +92,8 @@ per-key environment aliases, scope, and warnings, is in
   `no_minder_prompt` (glab v1.135.0+), `notify_skill_updates`, `orbit_cli_auto_download`, `orbit_cli_auto_run`,
   `minder_cli_auto_download`, `minder_cli_auto_run` (the Minder pair requires glab v1.132.0 or later),
   `remote_alias`, `show_whats_new`, and `telemetry`.
-- Per-host behavior: `api_host`, `api_protocol`, `artifact_central_domains`,
+- Per-host behavior: `api_host`, `api_protocol`, `artifact_central_domains`
+  (v1.139.0+; `artifact_registry_domains` through v1.138.0),
   `ca_cert`, `client_cert`, `client_cert_password`, `client_id`, `client_key`, `container_registry_domains`,
   `custom_headers`, `job_token`, `proxy`, `skip_tls_verify`, `ssh_host`, `subfolder`,
   `token`, and `use_keyring`. Select these with `--host <hostname>`.
@@ -206,7 +208,7 @@ Use `GLAB_NO_PROMPT=1` for non-interactive automation that must fail instead of 
 env -u NO_PROMPT GLAB_NO_PROMPT=1 glab repo prune --dry-run
 ```
 
-For keys resolved through the config lookup, such as `editor`, `browser`, `remote_alias`, and `glamour_style`, the first nonempty environment variable wins in schema order, shown per key by `glab config --help` or the [configuration documentation’s environment-variable section](https://docs.gitlab.com/cli/configuration/#environment-variables). Prefer the `GLAB_`-prefixed names in new automation when one exists; older names remain compatibility fallbacks in that lookup. Runtime initialization can take a different path; the schema list alone is not a universal runtime precedence rule.
+For keys resolved through the config lookup, such as `editor`, `browser`, `remote_alias`, and `glamour_style`, the first nonempty environment variable wins in schema order, shown per key by `glab config --help` or the [configuration documentation’s environment-variable section](https://docs.gitlab.com/cli/configuration/#environment-variables). Prefer the `GLAB_`-prefixed names in new automation when one exists; only aliases listed for the installed version are fallbacks in that lookup. Runtime initialization can take a different path; the schema list alone is not a universal runtime precedence rule.
 
 Representative schema-order examples:
 
@@ -216,6 +218,7 @@ Representative schema-order examples:
 - `glamour_style`: `GLAB_GLAMOUR_STYLE`, `GLAMOUR_STYLE`
 - `no_prompt`: `GLAB_NO_PROMPT`, `NO_PROMPT`, `PROMPT_DISABLED` (runtime exception below)
 - `api_protocol`: `GLAB_API_PROTOCOL`, `API_PROTOCOL`
+- `artifact_registry_domains`: `GLAB_ARTIFACT_REGISTRY_DOMAINS`, `ARTIFACT_REGISTRY_DOMAINS` (through v1.138.0). [v1.138.0 source](https://gitlab.com/gitlab-org/cli/-/blob/5babdc6deb03fa7233f6ca7a59f3f1219d969de7/internal/config/schema.go).
 - `artifact_central_domains`: `GLAB_ARTIFACT_CENTRAL_DOMAINS`, `ARTIFACT_CENTRAL_DOMAINS` (v1.139.0+; Docker helper reads the global file, not environment domain overrides). [v1.139.0 source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/schema.go).
 - `container_registry_domains`: `GLAB_CONTAINER_REGISTRY_DOMAINS`, `CONTAINER_REGISTRY_DOMAINS`
 - `duo_cli_auto_download` and `duo_cli_auto_run`: `GLAB_DUO_CLI_AUTO_DOWNLOAD` / `DUO_CLI_AUTO_DOWNLOAD`, `GLAB_DUO_CLI_AUTO_RUN` / `DUO_CLI_AUTO_RUN`
