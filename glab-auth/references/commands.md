@@ -1,8 +1,24 @@
 # glab auth subcommands
 
+## Artifact Central Docker naming (glab v1.139.0+)
+
+Use `glab artifact-central login --docker` for Artifact Central; the stable `glab-artifact-registry` skill covers this command and deprecated `artifact-registry` / `ar` aliases. The helper now resolves only `artifact_central_domains` from global config, not the old `artifact_registry_domains` key or environment domain variables. A legacy mapping produces a migration warning, not a credential selection. Login can now write a CI job-token cache, but the Docker helper still has no cache-read caller and exchanges fresh stored-host credentials; cache creation does not guarantee build attribution. [v1.139.0 source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/auth/docker/artifact_central.go); [v1.139.0 source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/artifactcentral/login/docker.go).
+
+## Host scope and effective destinations (glab v1.139.0+)
+
+`host` and every per-host key (including token, API host, TLS, proxy, custom headers and registry domains) now skip repository-local configuration, as global-only executable and managed-state keys already do. An unscoped `config set host` or per-host key errors rather than widening a local choice. Use `host --global` for a global default and `--host <hostname>` for per-host settings; select a repository with a trusted remote or explicit `--repo`. Ignored local values are not deleted automatically. This does not make environment or global values trusted.
+
+Before credential/config writes, resolve `glab config path` and `glab config path --dir` without displaying the file. Nonempty `GLAB_CONFIG_DIR` wins even if its file does not exist; otherwise an existing `~/.config/glab-cli/config.yml` wins, then the platform XDG user directory. Reads may fall through to system `XDG_CONFIG_DIRS`; persistence still targets the user directory from `ConfigDir()`, not a system defaults file. Global and per-host writes use that effective `config.yml`, with sibling temporary-file replacement. Local eligible settings use the Git common directory's `glab-cli/config.yml`, unless an existing legacy per-worktree file takes precedence. Inspect actual paths, symlinks, ancestors and credential consumers privately before approving access.
+
+Environment lookup uses the **first nonempty** listed value: host `GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`; access token `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN`, `OAUTH_TOKEN`; Artifact Central domain setting `GLAB_ARTIFACT_CENTRAL_DOMAINS`, `ARTIFACT_CENTRAL_DOMAINS`. Empty values do not mask later aliases. `GLAB_PROXY` overrides API proxy configuration. Environment lookup can be disabled by specific credential clients, notably Docker; do not apply generic precedence to those paths. `--global` get reads the global configuration rather than environment/local overrides. Never put token values in `config set` argv examples.
+
+Source: [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/schema.go), [config.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/config.go), [config_file.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/config_file.go), [config_set.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/config/set/config_set.go), [config_get.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/config/get/config_get.go).
+
+The retained help fences below are historical and unchanged; v1.139.0 behavior is described in authored source-backed sections.
+
 ## Credential-path HTTP diagnostics
 
-With glab v1.137.0+, HTTP debug output is passed explicitly from the command factory into login, Artifact Registry token exchange, apt signing-key and Docker credential-helper clients, including refresh requests. `GLAB_DEBUG_HTTP` still selects CLI stderr diagnostics; the refactor adds no stronger redaction or permission to log secrets. Keep it disabled during token issuance and protected handoffs. Existing identity precedence, verified apt key transport, credential persistence and actual apt/dnf writes versus printed recipes remain unchanged.
+With glab v1.137.0+, HTTP debug output is passed explicitly from the command factory into login, Artifact Central token exchange, apt signing-key and Docker credential-helper clients, including refresh requests. `GLAB_DEBUG_HTTP` still selects CLI stderr diagnostics; the refactor adds no stronger redaction or permission to log secrets. Keep it disabled during token issuance and protected handoffs. Existing identity precedence, verified apt key transport, credential persistence and actual apt/dnf writes versus printed recipes remain unchanged.
 
 Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/artifactregistry/login/login.go), [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/docker.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/cmdutils/factory.go).
 
@@ -34,7 +50,7 @@ Source: [config.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0
 > - `2e352a17e`: source commit `2e352a17e7e00bef420b0f38e0ce9ab4e1a38e5d`; archive SHA-256 `017b14c9bb8d54ba1ea2007607f86dbde0352ad8dea566e2647e9c1bae86bcac`.
 > - `4dd0d32d1`: source commit `4dd0d32d18361db6c1c668eb4ac691c0d6edf255`; archive SHA-256 `11980310aaad2bd9c4e75b5635a60e984da5d0e6245187f2cd6e8db0ec4c5a92`.
 >
-> Historical unmarked captures: `status` v1.122.0; `configure-docker` exact v1.119.0 (archive SHA-256 `d9cddd1dbe9a8bea8d5709f90a9ac13c3dd3eb0d0e94e3bc4fae6b27abd6a3db`); other earlier refreshed blocks v1.117.0. All current help fences carry newer markers, which supersede these historical assignments.
+> Historical unmarked captures: `status` v1.122.0; `configure-docker` exact v1.119.0 (archive SHA-256 `d9cddd1dbe9a8bea8d5709f90a9ac13c3dd3eb0d0e94e3bc4fae6b27abd6a3db`); other earlier refreshed blocks v1.117.0. All retained historical help fences carry newer markers, which supersede these historical assignments.
 
 Source: <https://docs.gitlab.com/cli/auth/>
 

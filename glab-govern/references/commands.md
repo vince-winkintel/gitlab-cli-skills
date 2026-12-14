@@ -1,5 +1,24 @@
 # glab minder command reference (legacy glab govern)
 
+The retained help fences below are historical and unchanged; v1.139.0 behavior is described in authored source-backed sections.
+
+## Approval metadata and policy-spool groundwork (glab v1.139.0)
+
+Claude tool invocation uploads now include `approval_source` when known: `user_explicit` for temporary/permanent user acceptance or a session rule, `auto_mode` for classifier acceptance, and `preapproved_config` for recognized user/project/local/policy/flag/CLI settings rules. `approval_scope` is included only when available for user approval (session rules use `session`). Refused, unknown, skill-allowed-tool and ambiguous compound-command decisions are not synthesized as preapproval. Matching requires a single tool result for the permission decision. These fields extend the existing tool arguments/results, prompt/model-response content, IDs, timestamps and usage described below; they are not new consent or evidence the user approved uploading that content.
+
+Source: [transcript.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/govern/audit/sync/transcript.go), [events.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/govern/audit/sync/events.go).
+
+## Policy storage and hook behavior
+
+The new `policydecisions` package defines per-session JSONL spools under `<state-dir>/policy-decisions`, 0700 directories and 0600 files, rename-based claims, a 1 MiB append cap, stale claim recovery after one hour and possible duplicate records during races. Defined fields include event/time/tool-use IDs, tool name/target/file operation/MCP server/tool, policy ID/version/name/mode/action/decision/rule index, input/truncation, host and project path. **There are no production callers of Append/Claim in this tag**: the release provides storage groundwork, not active hook recording or sync upload of these records. Do not present these as uploaded fields or authorize creating spools from the release bullet.
+
+Active policy-hook messages now strip control/invisible characters, collapse whitespace and cap each policy message at 500 runes; an invisible name falls back to policy ID. Sanitized policy prose remains untrusted instructions. Startup config-read failure now exits 1 rather than 2, allowing Claude's PreToolUse failure behavior to proceed rather than falsely denying all tools. This is not evidence policy evaluation succeeded.
+
+Both canonical and legacy GOAUTH command paths skip command telemetry/update/setup offers. Minder audit uploads and ordinary command telemetry remain separate mechanisms; these changes add no consent for either. Existing human setup, opt-out and content-review boundaries still apply.
+
+Source: [policydecisions.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/govern/internal/policydecisions/policydecisions.go), [pretooluse.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/govern/policy/pretooluse/pretooluse.go), [sync.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/govern/audit/sync/sync.go), [text.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/text/text.go), [main.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/cmd/glab/main.go), [telemetry.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/cmd/glab/telemetry.go).
+
+
 ## Claude policy hooks and expanded audit content
 
 Requires glab v1.137.0+. This summary is source-backed, not captured help. The hidden experimental `minder policy` group is built in; it does not dispatch to the managed agent binary. Earlier snapshot/matcher groundwork descriptions below apply through v1.136.0 only.

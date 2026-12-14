@@ -1,5 +1,16 @@
 # glab mr help
 
+The retained help fences below are historical and unchanged; v1.139.0 behavior is described in authored source-backed sections.
+
+## Related issues and quick-action-only notes (glab v1.139.0)
+
+`mr create --related-issue` creates a source branch from the target unless `--source-branch` is set. With that mode, `--fill` permits noninteractive operation but reads no commits and does not imply a push; approve `--push` separately when needed. Explicit `--repo` is useful across projects so the working directory does not silently pick the target.
+
+`mr note create` now handles GitLab's HTTP 202 for quick-action-only bodies across notes, discussions and replies: it reports that quick actions were submitted and no comment was created, linking the MR rather than inventing a note ID or reporting a missing note. Quick actions can mutate MR state; no comment does not mean no remote write. Existing editor, attachment and private-draft boundaries remain.
+
+Source: [mr_create.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/mr/create/mr_create.go), [mr_note_create.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/mr/note/mr_note_create.go), [SKILL.md](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/skills/bundled/assets/glab/SKILL.md).
+
+
 Retained help captures below and in linked references are historical; their bytes and original provenance are unchanged. New behavior is described in source-backed prose.
 
 ## Prefilled note editors

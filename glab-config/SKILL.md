@@ -5,6 +5,17 @@ description: Manage glab CLI configuration settings including defaults, preferen
 
 # glab config
 
+## Host scope and effective destinations (glab v1.139.0+)
+
+`host` and every per-host key (including token, API host, TLS, proxy, custom headers and registry domains) now skip repository-local configuration, as global-only executable and managed-state keys already do. An unscoped `config set host` or per-host key errors rather than widening a local choice. Use `host --global` for a global default and `--host <hostname>` for per-host settings; select a repository with a trusted remote or explicit `--repo`. Ignored local values are not deleted automatically. This does not make environment or global values trusted.
+
+Before credential/config writes, resolve `glab config path` and `glab config path --dir` without displaying the file. Nonempty `GLAB_CONFIG_DIR` wins even if its file does not exist; otherwise an existing `~/.config/glab-cli/config.yml` wins, then the platform XDG user directory. Reads may fall through to system `XDG_CONFIG_DIRS`; persistence still targets the user directory from `ConfigDir()`, not a system defaults file. Global and per-host writes use that effective `config.yml`, with sibling temporary-file replacement. Local eligible settings use the Git common directory's `glab-cli/config.yml`, unless an existing legacy per-worktree file takes precedence. Inspect actual paths, symlinks, ancestors and credential consumers privately before approving access.
+
+Environment lookup uses the **first nonempty** listed value: host `GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`; access token `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN`, `OAUTH_TOKEN`; Artifact Central domain setting `GLAB_ARTIFACT_CENTRAL_DOMAINS`, `ARTIFACT_CENTRAL_DOMAINS`. Empty values do not mask later aliases. `GLAB_PROXY` overrides API proxy configuration. Environment lookup can be disabled by specific credential clients, notably Docker; do not apply generic precedence to those paths. `--global` get reads the global configuration rather than environment/local overrides. Never put token values in `config set` argv examples.
+
+Source: [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/schema.go), [config.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/config.go), [config_file.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/config_file.go), [config_set.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/config/set/config_set.go), [config_get.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/config/get/config_get.go).
+
+
 Historical complete help: [v1.135.0 parent, subcommand and alias captures](references/help-97b6c4d83.md). Historical captures below retain their original provenance.
 
 
@@ -60,7 +71,7 @@ Repository-local config lives in the Git common directory (`glab-cli/config.yml`
 
 ## Host selection and output rendering
 
-The configured `host` key is a fallback, not a constraint on repository remotes. Inside a repository, a remote on another host can select that host. Environment host selectors (`GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`, or the corresponding CI auto-login source) remain authoritative; no matching remote produces an error rather than silently switching hosts. Explicit full-URL repository selectors carry their own host. This host-selection rule is separate from normal setting precedence: environment values, non-empty per-host settings/eligible keyring credentials, local config, global config, then defaults. Managed state skips local config; with glab v1.133.0+, so do `editor`, `browser`, and `glab_pager`, including their aliases. See [program selection](#programs-selected-by-configuration) and the [runtime environment exceptions](#non-interactive-prompts-and-config-validation).
+The configured `host` key is a fallback, not a constraint on repository remotes. Inside a repository, a remote on another host can select that host. Environment host selectors (`GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`, or the corresponding CI auto-login source) remain authoritative; no matching remote produces an error rather than silently switching hosts. Explicit full-URL repository selectors carry their own host. This host-selection rule is separate from normal setting precedence: environment values, non-empty per-host settings/eligible keyring credentials, local config, global config, then defaults. With v1.139.0+, host and per-host keys also skip local config (see the host-scope section above). Managed state skips local config; with glab v1.133.0+, so do `editor`, `browser`, and `glab_pager`, including their aliases. See [program selection](#programs-selected-by-configuration) and the [runtime environment exceptions](#non-interactive-prompts-and-config-validation).
 
 Environment credential precedence applies only to trusted hosts; a host supplied solely in a command argument receives no environment token. See [glab-auth](../glab-auth/SKILL.md#environment-credentials-and-trusted-hosts) for default-host, configured-host, `GITLAB_REPO`, port, and CI rules. Host selection and credential eligibility are separate checks.
 
@@ -80,7 +91,7 @@ per-key environment aliases, scope, and warnings, is in
   `no_minder_prompt` (glab v1.135.0+), `notify_skill_updates`, `orbit_cli_auto_download`, `orbit_cli_auto_run`,
   `minder_cli_auto_download`, `minder_cli_auto_run` (the Minder pair requires glab v1.132.0 or later),
   `remote_alias`, `show_whats_new`, and `telemetry`.
-- Per-host behavior: `api_host`, `api_protocol`, `artifact_registry_domains`,
+- Per-host behavior: `api_host`, `api_protocol`, `artifact_central_domains`,
   `ca_cert`, `client_cert`, `client_cert_password`, `client_id`, `client_key`, `container_registry_domains`,
   `custom_headers`, `job_token`, `proxy`, `skip_tls_verify`, `ssh_host`, `subfolder`,
   `token`, and `use_keyring`. Select these with `--host <hostname>`.
@@ -205,7 +216,7 @@ Representative schema-order examples:
 - `glamour_style`: `GLAB_GLAMOUR_STYLE`, `GLAMOUR_STYLE`
 - `no_prompt`: `GLAB_NO_PROMPT`, `NO_PROMPT`, `PROMPT_DISABLED` (runtime exception below)
 - `api_protocol`: `GLAB_API_PROTOCOL`, `API_PROTOCOL`
-- `artifact_registry_domains`: `GLAB_ARTIFACT_REGISTRY_DOMAINS`, `ARTIFACT_REGISTRY_DOMAINS`
+- `artifact_central_domains`: `GLAB_ARTIFACT_CENTRAL_DOMAINS`, `ARTIFACT_CENTRAL_DOMAINS` (v1.139.0+; Docker helper reads the global file, not environment domain overrides). [v1.139.0 source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/schema.go).
 - `container_registry_domains`: `GLAB_CONTAINER_REGISTRY_DOMAINS`, `CONTAINER_REGISTRY_DOMAINS`
 - `duo_cli_auto_download` and `duo_cli_auto_run`: `GLAB_DUO_CLI_AUTO_DOWNLOAD` / `DUO_CLI_AUTO_DOWNLOAD`, `GLAB_DUO_CLI_AUTO_RUN` / `DUO_CLI_AUTO_RUN`
 - `orbit_cli_auto_download` and `orbit_cli_auto_run`: `GLAB_ORBIT_CLI_AUTO_DOWNLOAD` / `ORBIT_CLI_AUTO_DOWNLOAD`, `GLAB_ORBIT_CLI_AUTO_RUN` / `ORBIT_CLI_AUTO_RUN`

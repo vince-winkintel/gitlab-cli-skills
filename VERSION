@@ -1,8 +1,12 @@
-1.13.48
+1.13.49
 
 Release/version change metadata for this skill set lives here, not in individual skill files.
 
 Historical notes consolidated from skill docs:
+- v1.13.49 (documentation candidate; not published or installed)
+  - glab v1.139.0 at `98e158fceb0268f14ba088c85194a0d1db9c856e`, from v1.138.0 `5babdc6deb03fa7233f6ca7a59f3f1219d969de7`. Official release: https://gitlab.com/gitlab-org/cli/-/releases/v1.139.0.
+  - Source-backed Artifact Central rename/legacy dispatch and config migration; committed Go publishing; active Docker cache writes without helper reuse; runner creation and secret output; raw API jq; host-only global configuration; Maven job routing/non-package transport and policy retry; Minder approval fields/inactive spool groundwork; MR quick actions and source-branch clarification; terminal width.
+  - Stable skill slugs, real older compatibility minima, complete historical captures and baseline security remediation retained. Markdown/VERSION only; no upstream code execution or new binary captures. External evidence records complete release/changed-leaf dispositions and actual offline verification. Parent owns independent gates/review, checkpoint, commit and delivery.
 - v1.13.48 (remediation candidate; not published or installed)
   - ClawHub security-audit remediation for issue #112 (audit of 1.13.47, 2026-12-11): https://github.com/vince-winkintel/gitlab-cli-skills/issues/112. Dispositions are recorded in `security-audit-112.md`. No glab version change; guidance remains at v1.138.0.
   - Behaviour change: `mr-review-workflow.sh` now refuses to run without `--isolated` (exit 2; a disposable environment whose only credential is a throwaway least-privilege token) and approves a merge request only with `--approve` after passing tests. Existing invocations without `--isolated` stop working. The allowlist is unchanged.

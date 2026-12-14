@@ -1,18 +1,55 @@
 ---
 name: glab-artifact-registry
-description: Exchange GitLab credentials for short-lived Artifact Registry tokens, verify token identity, and configure package-manager authentication with glab. Use when checking GitLab Artifact Registry access, obtaining an ephemeral registry token, or configuring Docker, Maven, Gradle, npm, Yarn, sbt, Go, apt, or dnf for a GitLab Artifact Registry. Triggers on artifact registry, glab artifact-registry, glab ar, get-token, token exchange, registry access status, artifact-registry login, Docker credential helper, Maven registry, Gradle registry, npm auth, sbt credentials.
+description: Use canonical glab artifact-central (ac), or deprecated artifact-registry (ar), to publish committed Go modules and exchange GitLab credentials for short-lived Artifact Central tokens, verify token identity, and configure package-manager authentication with glab. Use when checking GitLab Artifact Central access, obtaining an ephemeral registry token, or configuring Docker, Maven, Gradle, npm, Yarn, sbt, Go, apt, or dnf for a GitLab Artifact Central. Triggers on artifact registry, glab artifact-central, glab ar, get-token, token exchange, registry access status, artifact-registry login, Docker credential helper, Maven registry, Gradle registry, npm auth, sbt credentials.
 ---
 
-# glab artifact-registry
+# glab artifact-central
+
+## Artifact Central naming and migration (glab v1.139.0+)
+
+The canonical command is `glab artifact-central`, alias `glab ac`. This installed skill keeps the stable `glab-artifact-registry` package name so existing selective installations and links still resolve. It covers Artifact Central, including publishing. `glab artifact-registry` and `glab ar` still dispatch the same subcommands, but are hidden, deprecated and warn; their entire tree is excluded from MCP. Existing printed/installed units do not rewrite themselves. Newly printed apt units and newly installed dnf refresh units use `artifact-central login`, even when login was invoked through a legacy alias. [source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/artifactcentral/login/dnf_timer.go); [source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/artifactcentral/login/apt_systemd.go). New examples use the canonical spelling; older compatibility minima below apply through the legacy command spelling.
+
+The per-host key is now `artifact_central_domains`. `config get/set artifact_registry_domains` errors with the replacement; the old key does not select credentials. Generic config lookup recognizes the first nonempty `GLAB_ARTIFACT_CENTRAL_DOMAINS`, then `ARTIFACT_CENTRAL_DOMAINS`; the Docker helper intentionally reads domain mappings from the global file only, not those environment variables. Old `*_ARTIFACT_REGISTRY_DOMAINS` variables are not aliases. Reapprove login against the original host to write the new mapping; a warning about an old mapping is not a migration. Preserve the wire audience `gitlab-artifact-registry` and cache directory `artifact-registry-tokens`: neither is renamed. Historical help below is retained unchanged and is not current help.
+
+Source: [artifactcentral.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/artifactcentral/artifactcentral.go), [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/schema.go), [known_keys.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/known_keys.go), [artifact_central.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/auth/docker/artifact_central.go), [artifactcentral.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/api/artifactcentral/artifactcentral.go), [tokencache.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/api/artifactcentral/tokencache.go).
+
+Before Docker login, approve the helper executable destination, `${DOCKER_CONFIG:-$HOME/.docker}/config.json`, the job cache if applicable, and the effective glab global `config.yml`. Nonempty `GLAB_CONFIG_DIR` wins; otherwise an existing legacy `~/.config/glab-cli/config.yml` wins over the platform XDG user location. Reads can use system XDG defaults while writes still go to the user location. Resolve `glab config path --dir` and allow sibling temporary-file replacement; never assume the printed default is the actual credential file. [source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/config/config_file.go); [source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/artifactcentral/login/docker.go).
+
+## Publish a committed Go module (glab v1.139.0+)
+
+`publish --go --registry <https-url> --version <canonical-version> [directory]` is an experimental remote upload requiring GitLab EE 19.4+. Approve the exact Git commit, module, version, repository URL, exchange identity and remote write before execution. There is no dry-run flag. A non-secret invocation after approval is:
+
+```bash
+glab artifact-central publish --go --registry https://ar.example.com/acme/go/modules --version v1.2.0 --revision v1.2.0 ./module
+```
+
+The directory must be in Git. `--revision` defaults to `HEAD`; the archive includes committed content only, excluding untracked/ignored files, uncommitted changes, nested modules and vendored packages. It ignores `export-ignore`/`export-subst`, and a module subdirectory without its own LICENSE gets the repository-root LICENSE. A dirty HEAD warning does not prevent publication. The committed `go.mod` supplies the module path; `--module` must match, or supplies the name only for a root module without `go.mod`. Subdirectory and `/vN` modules require committed `go.mod`; ambiguous `/vN` layouts, incompatible major versions and `+incompatible` with a `go.mod` fail. Versions must be canonical semantic versions, never pseudo-versions. Git attribute conversion that changes the archived `go.mod` is rejected.
+
+Acquisition prefers an eligible exported `ARTIFACT_CENTRAL_TOKEN`, then the CI ID-token path with permitted fallback, then ordinary credentials. Strict attribution follows `--require-build-attribution` / `ARTIFACT_CENTRAL_REQUIRE_BUILD_ATTRIBUTION=true`. Unlike login/get-token's job-timeout default, publish explicitly requests 15 minutes for its single upload; an exported token retains its actual lifetime. `--hostname` selects the exchange instance; the registry is a distinct destination. The upload client has no ambient GitLab authentication, forces verified TLS, retains configured proxy/CA/client certificate and uses the shared method-preserving redirect policy (not a blanket no-redirect guarantee). It sends Basic authentication in the request, never requiring a token in argv.
+
+PUT targets `<registry>/<escaped-module>/@v/<escaped-version>.zip`. A 201 publishes, a 200 accepts identical existing content; 409 means immutable-version conflict and requires a new version. Success prints two verified `go.sum` lines on stdout and status on stderr. Missing/unreadable/mismatched returned hashes fail **after the registry may have stored the version**; do not treat failure as rollback or retry with changed content. Review output before updating `go.sum`.
+
+Source: [source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/api/client.go), [source](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/api/redirect.go), [publish.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/artifactcentral/publish/publish.go).
+
+## Docker job token cache: writes are active, reuse is not (glab v1.139.0)
+
+Docker login now calls CI token acquisition, but still rejects required build attribution because the Docker helper cannot guarantee it. Dnf also rejects strict attribution. If Docker login actually presents the ID token, it attempts to cache the resulting token, including a fallback result, keyed by registry and `CI_JOB_ID`. A usable exported token bypasses ID presentation and is not cached by this path. Without ID presentation, login removes an earlier job entry; removal failure warns that stale reuse may remain. Cache failure (including absent job ID) warns and setup continues. If helper setup fails after caching, login attempts to delete the new cache entry.
+
+The destination is `~/.cache/glab-cli/artifact-registry-tokens` on all platforms, ignoring `XDG_CACHE_HOME`; new directories are 0700 and temporary JSON files 0600, renamed into place. Entries contain registry, job ID, token, expiry and build-attribution status; existing permissions/symlinks/ancestors still need independent review. Do not include this directory in job artifacts or caches. Tokens must outlive the one-minute reuse margin. Explicit Docker `--duration` is validated when an ID token is present and must round to more than one minute; it controls the cached ID-path token, otherwise warns that it is ignored.
+
+Crucially, the v1.139.0 Docker helper has **no production cache-read caller**: it still uses stored host credentials, ignores ordinary environment-token overrides and exchanges a fresh token for each request. Successful login/cache creation does not prove Docker pulls carry build attribution. This supersedes the older statement that cache put/delete have no production callers, without promising read-side integration. Docker config/shim and global mapping writes can remain after partial setup failure.
+
+Source: [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/artifactcentral/login/docker.go), [login.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/artifactcentral/login/login.go), [artifact_central.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/auth/docker/artifact_central.go), [tokencache.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/api/artifactcentral/tokencache.go).
+
 
 Historical complete help: [v1.135.0 parent, subcommand and alias captures](references/help-97b6c4d83.md). Historical captures below retain their original provenance.
 
-Exchange the active GitLab credential for a short-lived Artifact Registry access token. The command group also accepts the `glab ar` alias. This command group is experimental; verify live help and the target GitLab instance before using it in durable automation.
+Exchange the active GitLab credential for a short-lived Artifact Central access token. The command group also accepts the `glab ac` alias. This command group is experimental; verify live help and the target GitLab instance before using it in durable automation.
 
 
 ## Credential-path HTTP diagnostics
 
-With glab v1.137.0+, HTTP debug output is passed explicitly from the command factory into login, Artifact Registry token exchange, apt signing-key and Docker credential-helper clients, including refresh requests. `GLAB_DEBUG_HTTP` still selects CLI stderr diagnostics; the refactor adds no stronger redaction or permission to log secrets. Keep it disabled during token issuance and protected handoffs. Existing identity precedence, verified apt key transport, credential persistence and actual apt/dnf writes versus printed recipes remain unchanged.
+With glab v1.137.0+, HTTP debug output is passed explicitly from the command factory into login, Artifact Central token exchange, apt signing-key and Docker credential-helper clients, including refresh requests. `GLAB_DEBUG_HTTP` still selects CLI stderr diagnostics; the refactor adds no stronger redaction or permission to log secrets. Keep it disabled during token issuance and protected handoffs. Existing identity precedence, verified apt key transport, credential persistence and actual apt/dnf writes versus printed recipes remain unchanged.
 
 Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/artifactregistry/login/login.go), [docker.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/commands/auth/docker/docker.go), [factory.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca6737bdd9dc09c4086f61985/internal/cmdutils/factory.go).
 
@@ -21,11 +58,11 @@ Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/fe8788b4cf117b6ca673
 
 Requires glab v1.136.0 or later. This is a source-backed summary, not captured binary help; historical help retains its original bytes and provenance.
 
-`go-auth --registry <https-url>` (also under `glab ar`) is an experimental GOAUTH helper for Go 1.24+ and GitLab EE 19.4+. It exchanges a 15-minute token on the initial invocation and after a same-host HTTP 401 supplied by Go on stdin. Other statuses, including 404, and URLs on another host/port produce no credential and no exchange. Its stdout is a secret Authorization header in GOAUTH format, scoped to the entire registry host/port rather than the repository path. Do not invoke it as a diagnostic or log its output. It writes no registry credential file and sends no command telemetry, update check or Minder setup offer; this is not a no-network operation or a promise that normal OAuth refresh cannot update glab credentials.
+`go-auth --registry <https-url>` (also under `glab ac`) is an experimental GOAUTH helper for Go 1.24+ and GitLab EE 19.4+. It exchanges a 15-minute token on the initial invocation and after a same-host HTTP 401 supplied by Go on stdin. Other statuses, including 404, and URLs on another host/port produce no credential and no exchange. Its stdout is a secret Authorization header in GOAUTH format, scoped to the entire registry host/port rather than the repository path. Do not invoke it as a diagnostic or log its output. It writes no registry credential file and sends no command telemetry, update check or Minder setup offer; this is not a no-network operation or a promise that normal OAuth refresh cannot update glab credentials.
 
-An approved Go process can set `GOAUTH='glab artifact-registry go-auth --registry https://ar.example.com/acme/go/modules'`; include `netrc;` before the command to retain Go's default netrc authentication. Approve the trusted glab executable on Go's PATH, exchange host, registry host/port and all same-host consumers. Configure `GOPROXY` and private-module settings separately, preserving public checksum verification. Unlike `login --go`, this helper has no duration or build-attribution flag and still uses the ordinary exchange client, not the CI ID-token acquisition helper.
+An approved Go process can set `GOAUTH='glab artifact-central go-auth --registry https://ar.example.com/acme/go/modules'`; include `netrc;` before the command to retain Go's default netrc authentication. Approve the trusted glab executable on Go's PATH, exchange host, registry host/port and all same-host consumers. Configure `GOPROXY` and private-module settings separately, preserving public checksum verification. Unlike `login --go`, this helper has no duration or build-attribution flag and still uses the ordinary exchange client, not the CI ID-token acquisition helper.
 
-`get-token` and login modes other than Docker/dnf now use the CI acquisition path described below. Docker/dnf reject required build attribution, and `status` and GOAUTH do not adopt that path. The new per-job cache implementation is internal groundwork: there are no production callers of its put/get/delete methods in this tag. Do not claim login populates it or Docker reuses it. Its proposed directory is `~/.cache/glab-cli/artifact-registry-tokens` (ignoring `XDG_CACHE_HOME`), keyed by registry and `CI_JOB_ID`, with a 0700 directory and temporary 0600 JSON files renamed into place. It holds token, expiry and attribution metadata; expired/unreadable entries and stale temporary files are swept, and reuse needs more than one minute remaining. These implementation details do not authorize creating or inspecting credential caches.
+From v1.136.0 through v1.138.0, `get-token` and login modes other than Docker/dnf use the CI acquisition path described below. Docker/dnf reject required build attribution, and `status` and GOAUTH do not adopt that path. Through v1.138.0, the per-job cache implementation was internal groundwork: there were no production callers of its put/get/delete methods. In v1.139.0 Docker login writes/deletes entries as described above; the helper still does not read them. Its proposed directory is `~/.cache/glab-cli/artifact-registry-tokens` (ignoring `XDG_CACHE_HOME`), keyed by registry and `CI_JOB_ID`, with a 0700 directory and temporary 0600 JSON files renamed into place. It holds token, expiry and attribution metadata; expired/unreadable entries and stale temporary files are swept, and reuse needs more than one minute remaining. These implementation details do not authorize creating or inspecting credential caches.
 
 Source: [goauth.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/artifactregistry/goauth/goauth.go), [telemetry.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/cmd/glab/telemetry.go), [tokencache.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/api/artifactregistry/tokencache.go), [gettoken.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/artifactregistry/gettoken/gettoken.go), [login.go](https://gitlab.com/gitlab-org/cli/-/blob/bf1be9739f45835bad0e65799f879eb4bdb41625/internal/commands/artifactregistry/login/login.go).
 
@@ -45,7 +82,7 @@ Both modes require Linux and root access. Approve the host, credential exchange,
 
 ### Apt credential and checked signing keys
 
-`--apt` writes `/etc/apt/auth.conf.d/{repository}.conf` with mode `0600`, then downloads `key.asc` over verified TLS and installs checked public keys in `/etc/apt/keyrings/{repository}.asc` (world-readable for `_apt`). It checks every armored key against exactly the repository-selected fingerprints from the Artifact Registry API. That lookup needs `read_repository`; alternatively apt-only repeatable `--key-fingerprint` supplies independently verified 40-hex-character fingerprints (case/spaces normalized). Pins must name every served key, including both keys during rotation, and must be updated in any approved refresh configuration. Without pins a mismatch retries once for rotation. No redirects are followed. The registry client forces TLS verification while retaining configured proxy, CA and client certificate settings; the GitLab token-exchange client remains a separate transport.
+`--apt` writes `/etc/apt/auth.conf.d/{repository}.conf` with mode `0600`, then downloads `key.asc` over verified TLS and installs checked public keys in `/etc/apt/keyrings/{repository}.asc` (world-readable for `_apt`). It checks every armored key against exactly the repository-selected fingerprints from the Artifact Central API. That lookup needs `read_repository`; alternatively apt-only repeatable `--key-fingerprint` supplies independently verified 40-hex-character fingerprints (case/spaces normalized). Pins must name every served key, including both keys during rotation, and must be updated in any approved refresh configuration. Without pins a mismatch retries once for rotation. No redirects are followed. The registry client forces TLS verification while retaining configured proxy, CA and client certificate settings; the GitLab token-exchange client remains a separate transport.
 
 The credential is written before key validation. A failed key check leaves the existing keyring unchanged and succeeds with a warning if that path exists; without it the command fails after writing the credential. Success therefore does not prove a fresh key was accepted. Review diagnostics and the intended trust roots. Glab prints the `.sources` entry on a terminal but does not install it; the operator chooses suite/component and approves `Signed-By`. The older printed `curl --user` token-expansion recipe is no longer part of current setup; do not reuse it from historical help because it exposes the expanded token in process arguments.
 
@@ -67,7 +104,7 @@ Source: [apt.go](https://gitlab.com/gitlab-org/cli/-/blob/97b6c4d8327a8c49a4059d
 
 ## CI exported tokens and build attribution
 
-With glab v1.136.0+, `get-token` and every login except Docker/dnf prefer usable `ARTIFACT_CENTRAL_TOKEN`, then exchange `ARTIFACT_CENTRAL_ID_TOKEN`, then on eligible ID-exchange failure warn and exchange `CI_JOB_TOKEN` without build attribution. Without an ID token, or when its endpoint cannot be used, non-strict mode uses the legacy credential client; it is not an unconditional CI_JOB_TOKEN path. In v1.135.0 this helper existed internally but these commands did not call it.
+From glab v1.136.0, `get-token` and non-Docker/non-dnf logins prefer usable `ARTIFACT_CENTRAL_TOKEN`, then exchange `ARTIFACT_CENTRAL_ID_TOKEN`, then on eligible ID-exchange failure warn and exchange `CI_JOB_TOKEN` without build attribution. Without an ID token, or when its endpoint cannot be used, non-strict mode uses the legacy credential client; it is not an unconditional CI_JOB_TOKEN path. In v1.135.0 this helper existed internally but these commands did not call it. Docker joins acquisition in v1.139.0 with the cache/attribution restrictions above; dnf does not.
 
 `--require-build-attribution` or `ARTIFACT_CENTRAL_REQUIRE_BUILD_ATTRIBUTION=true` fails instead of using an unattributed token. The environment accepts only `true`, `false` or unset/empty; a true environment value cannot be disabled with the flag. Strict mode skips an unattributed exported token and requires an ID token instead. An HTTP 409 organization conflict does not fall back; cancellation also stops the exchange. Docker/dnf fail before configuring credentials if strict attribution is requested.
 
@@ -87,9 +124,9 @@ Credentials use realm `artifact-registry`, username `__token__`, and the lowerca
 
 ```bash
 # After approving the exchange and the destination outside version control
-glab artifact-registry login --maven --registry https://ar.example.com \
+glab artifact-central login --maven --registry https://ar.example.com \
   --registry-alias gitlab-ar --config-file /secure/build-settings.xml
-glab artifact-registry login --sbt --registry https://ar.example.com \
+glab artifact-central login --sbt --registry https://ar.example.com \
   --config-file /secure/sbt-global/credentials.sbt
 ```
 
@@ -105,10 +142,10 @@ The token is ephemeral but still a credential. Never print it in logs, store it 
 `status` performs the token exchange and prints non-secret identity metadata: issuer, subject, audience, and expiry. Each check mints and immediately discards a server-side token; prefer JSON for automation and do not call it in a tight loop.
 
 ```bash
-glab artifact-registry status --hostname gitlab.example.com --output json
+glab artifact-central status --hostname gitlab.example.com --output json
 
 # Extract only non-secret expiry metadata
-glab artifact-registry status \
+glab artifact-central status \
   --hostname gitlab.example.com \
   --output json \
   --jq '.expires_at'
@@ -123,7 +160,7 @@ Text output is the bare token on stdout so a shell can capture or pipe it. Legac
 ```bash
 # Avoid command tracing and keep the token only in a process-local variable
 set +x
-artifact_token="$(glab artifact-registry get-token \
+artifact_token="$(glab artifact-central get-token \
   --hostname gitlab.example.com \
   --duration 15m)"
 
@@ -140,7 +177,7 @@ Use `--output json` only when a consumer also needs the expiry. Treat the JSON d
 
 ## Configure package-manager authentication
 
-`glab artifact-registry login` configures exactly one package manager per run:
+`glab artifact-central login` configures exactly one package manager per run:
 
 - With glab v1.134.0+, `--apt` or `--dnf` configures Linux system package-manager authentication; see [destinations, signing and refresh boundaries above](#linux-apt-and-dnf-login). Each needs separate approval for root-owned files and credential context.
 - With glab v1.135.0+, `--go` writes an HTTPS host/port credential to the selected netrc; see [Go authentication](#go-authentication).
@@ -156,14 +193,14 @@ Use `--output json` only when a consumer also needs the expiry. Treat the JSON d
 printf 'Docker config: %s\n' "${DOCKER_CONFIG:-$HOME/.docker}/config.json"
 glab auth status --hostname gitlab.example.com
 
-# Configure only the verified Artifact Registry hostname
-glab artifact-registry login \
+# Configure only the verified Artifact Central hostname
+glab artifact-central login \
   --hostname gitlab.example.com \
   --docker \
   --registry registry.example.com
 
 # Configure Maven for a two-hour token
-glab artifact-registry login \
+glab artifact-central login \
   --hostname gitlab.example.com \
   --maven \
   --registry https://ar.example.com \
@@ -174,9 +211,9 @@ glab artifact-registry login \
 Safety and compatibility rules:
 
 - For `--docker`, `--registry` must be a bare hostname, optionally with a port. For Maven, Gradle, npm, Yarn, and sbt, `--registry` is typically a URL.
-- Docker exchanges a fresh token for every pull or push, so `--duration` does not apply. Maven, Gradle, npm, Yarn, sbt, and Go receive one static token; rerun before its actual expiry, including the CI lifetime rules above.
+- Docker helper requests still exchange a fresh token; v1.139.0 Docker login can apply `--duration` to its separately cached ID-path token (see above). Maven, Gradle, npm, Yarn, sbt, and Go receive one static token; rerun before its actual expiry, including the CI lifetime rules above.
 - The Docker helper subprocess intentionally ignores `GITLAB_TOKEN`. It normally reads a token stored by `glab auth login`; inside a GitLab CI job, it also honors `CI_JOB_TOKEN` when CI auto-login is enabled with `GLAB_ENABLE_CI_AUTOLOGIN=true`. Maven, Gradle, npm, Yarn, sbt, Go, and apt login paths can read `GITLAB_TOKEN` because `glab` writes the exchanged token into each tool's config file.
-- Use this only for a registry actually backed by GitLab Artifact Registry. Misclassifying a normal container registry can make every pull fail because an exchanged Artifact Registry token takes precedence.
+- Use this only for a registry actually backed by GitLab Artifact Central. Misclassifying a normal container registry can make every pull fail because an exchanged Artifact Central token takes precedence.
 - Review the destination config path before writing: `${DOCKER_CONFIG:-$HOME/.docker}/config.json`, `~/.m2/settings.xml` (or Maven's explicit `--config-file`), `${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties`, npm's first nonempty `npm_config_userconfig` / `NPM_CONFIG_USERCONFIG` (otherwise `~/.npmrc`), `~/.yarnrc.yml`, the sbt destination files listed above (or the explicit `--config-file`), or the Go netrc path above.
 - `--registry-alias` applies only to Maven and Gradle. For Gradle, choose an alias that is a valid identifier in the build script; the derived default can contain hyphens.
 - Re-running the command for the same registry refreshes or replaces the matching entry. After configuration, test a non-destructive package-manager operation against the intended host without printing credentials.
@@ -191,6 +228,6 @@ Source for Gradle/npm destinations: [gradle.go](https://gitlab.com/gitlab-org/cl
 - **Expired token:** request a new short-lived token; do not persist or attempt to refresh the old one.
 - **Stored-token error during Docker setup:** run `glab auth login --hostname <host>`; an environment-only token is not used by the Docker helper.
 - **Credential-helper conflict:** use the [status-only Docker diagnostic in glab-auth](../glab-auth/SKILL.md#docker-helper-diagnostic) for the exact registry key. The config path is `${DOCKER_CONFIG:-$HOME/.docker}/config.json`. Do not display the file or raw helper values in agent output, logs, or chat. Keep the current helper unless the operator explicitly approves a migration. If this standalone install lacks glab-auth, Python 3, or a Bash-compatible shell, stop the optional diagnostic; do not fall back to displaying configuration or credential-helper output. Ask the operator to inspect the selected registry privately and report only `glab`, `glab-cli`, `not configured`, or `different helper configured`. Keep any backup private and outside the repository.
-- **Build tool still unauthenticated:** verify the tool reads the file that `glab artifact-registry login` wrote, and that its registry URL or repository ID matches the written key.
+- **Build tool still unauthenticated:** verify the tool reads the file that `glab artifact-central login` wrote, and that its registry URL or repository ID matches the written key.
 
 See [references/commands.md](references/commands.md) for captured command help.

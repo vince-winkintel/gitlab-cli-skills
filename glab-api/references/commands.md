@@ -1,5 +1,16 @@
 # glab api command reference
 
+The retained help fences below are historical; the v1.139.0 sections are authored source-backed summaries.
+
+## Raw API JSON filtering (glab v1.139.0+)
+
+`glab api user --jq '.username'` filters successful JSON responses with the built-in jq evaluator; strings print raw and other values as compact JSON, one per line. It requires `--output json` (the default), so `--output ndjson --jq ...` fails before the request. The expression is parsed before execution. Non-JSON, HTTP error and GraphQL-error responses remain unfiltered; empty bodies print nothing. Malformed/trailing JSON errors instead of silently filtering a prefix. Large integers retain precision, and `<`, `>` and `&` are not HTML-escaped.
+
+`--paginate --jq '.[].title'` evaluates each page separately. For aggregate operations use `glab api issues --paginate --output ndjson | jq -s 'length'`. `--include` still prints HTTP headers; `--silent` suppresses the body. Filtering does not change method, mutation, authentication or pagination semantics. The raw API path calls its HTTP client directly; this change does not add the shared client-go retry policy or the Dependency Firewall's specialized 429 gate to `glab api`. Do not automatically replay a write after a filter/output failure.
+
+Source: [api.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/api/api.go), [jq_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/cmdutils/jq_flag.go), [jq_filter.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/iostreams/jq_filter.go), [client.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/api/client.go).
+
+
 ## Injected HTTP debug output
 
 With glab v1.137.0+, the command factory reads `GLAB_DEBUG_HTTP` and injects its stderr writer into API clients. A nil writer disables HTTP dumps; low-level client construction no longer independently reads that variable or writes process-global stderr. This is an internal refactor, not a new public flag or expanded redaction guarantee. Normal CLI debugging still uses stderr and retains narrow redaction filters, not a guarantee that dumps are safe to share.

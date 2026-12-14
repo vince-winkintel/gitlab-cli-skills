@@ -1,9 +1,20 @@
 ---
 name: glab-runner
-description: Manage GitLab CI/CD runners — list, assign, unassign, inspect recent jobs and managers, pause/unpause via update, and delete runners at project, group, or instance level. Use when viewing runner status, assigning runners to projects, checking what jobs a runner handled, seeing manager processes, temporarily pausing a runner, or removing a decommissioned runner. Triggers on runner, glab runner, list runners, assign runner, unassign runner, runner jobs, runner managers, pause runner, unpause runner, delete runner, CI runner.
+description: Manage GitLab CI/CD runners — create, list, assign, unassign, inspect recent jobs and managers, pause/unpause via update, and delete runners at project, group, or instance level. Use when creating a runner with approved secret-output handling, viewing runner status, assigning runners to projects, checking what jobs a runner handled, seeing manager processes, temporarily pausing a runner, or removing a decommissioned runner. Triggers on runner, glab runner, list runners, assign runner, unassign runner, runner jobs, runner managers, pause runner, unpause runner, delete runner, CI runner.
 ---
 
 # glab runner
+
+## Create a runner (glab v1.139.0+)
+
+`glab runner create` creates a remote runner via the user-runner API; it does not install or register a local runner process. Approve the host, scope, settings and protected credential-output destination first. Default scope is the current project; `--repo/-R`, `--group/-g` and `--instance/-i` are mutually exclusive. Unset `GITLAB_REPO` before group/instance creation. Host selection still uses the repository context when available. Project/group scope requires Owner or administrator with Owner registration enabled; instance scope requires administrator. The access token needs `create_runner`, plus `read_api` or `api` for group/project lookups.
+
+Flags include `--description`, repeated/comma-separated `--tag`, `--pause`, `--locked`, `--run-untagged`, `--access-level` (`not_protected` or `ref_protected`), `--maintenance-note` (documented maximum 1024 characters), and `--maximum-timeout` in seconds. Only explicitly changed optional flags are submitted: omitted false/zero values are not server-default promises. This command is excluded from MCP.
+
+Text output includes runner ID, authentication token and optional RFC3339 expiry; `--output json` emits the complete response including the secret. The token is returned only at creation. Do not run this in a logged terminal/tool response, print the JSON to chat, or embed tokens in argv. An approved operator must arrange private capture and secure handoff before creating the runner. Output/capture failure does not undo the remote creation.
+
+Source: [create.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba088c85194a0d1db9c856e/internal/commands/runner/create/create.go).
+
 
 Manage GitLab CI/CD runners from the command line.
 
