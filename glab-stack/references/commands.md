@@ -1,5 +1,19 @@
 # glab stack help
 
+Retained binary help fences are historical, unchanged, and retain their original provenance. New v1.140.0 behavior below is source-backed authored guidance, not a new capture.
+
+## Saved branches and MR targets (glab v1.140.0+)
+
+Once a stack has a saved diff, `stack save` requires its last branch. Earlier stack branches, unrelated branches and detached HEAD stop before prompting/staging the new diff. Run `glab stack last` before adding another layer; use `stack amend` for the checked-out layer. A successful save checks out the new last diff. The active stack selection alone is no longer sufficient to save from any branch.
+
+`stack sync` now retargets eligible open MRs to the preceding surviving stack branch, or the base branch for the first diff, after removing merged entries. It checks that the stored MR URL/source branch still match; closed or mismatched MRs are skipped. A missing remote base branch or a non-ancestor preceding local branch skips retargeting with a message; other errors fail. Approve these remote target changes along with existing fetch/rebase/force-push/MR creation effects.
+
+`--skip-mr-retargeting` suppresses only those target updates. `--skip-mr-creation` still allows retargeting existing MRs. `--skip-push` suppresses pushes, MR creation and retargeting but still fetches, calls the API and can rewrite local history; it is not an offline preview. These flags do not bypass review of rewritten branches or authorize hook execution.
+
+
+Source (glab v1.140.0): [stack_save.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/stack/save/stack_save.go), [stack_sync.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/stack/sync/stack_sync.go), [SKILL.md](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/skills/bundled/assets/glab-stack/SKILL.md).
+
+
 > **Help provenance — capture key `9b430a11f`:** official macOS arm64 glab v1.130.0; source commit `9b430a11f95ec78d87f19be071d1c381d8803630`; binary archive SHA-256 `5791b652e774e4eca85afba1ebfd9db8498138c3311e0ed0a39d19590311f232`. Adjacent `9b430a11f` markers preserve complete binary stdout except trailing spaces/tabs, including Fang headings and original product spelling. Existing legacy product-spelling normalization remains separately scoped; it is not byte-exact.
 
 > The following historical capture note applies only to fences without an adjacent `help-capture` marker.

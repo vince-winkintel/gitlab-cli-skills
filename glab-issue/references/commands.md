@@ -1,5 +1,25 @@
 # glab issue help
 
+Retained binary help fences are historical, unchanged, and retain their original provenance. New v1.140.0 behavior below is source-backed authored guidance, not a new capture.
+
+## Note URL targets (glab v1.140.0+)
+
+Pass a quoted full comment URL ending in `#note_<numeric-id>` in place of both IDs to `glab issue note update`, `glab mr note update`, or `glab mr note delete`. Issue update accepts issue/work-item URLs; MR operations require a merge-request URL and reject issue/work-item URLs. Existing numeric forms remain; discussion-ID prefixes are not note IDs. This release does not add an issue-note delete command.
+
+```bash
+# Only after approval for this exact note replacement:
+glab issue note update 'https://gitlab.example.com/group/project/-/work_items/1#note_12345' --message 'Reviewed replacement'
+glab mr note update 'https://gitlab.example.com/group/project/-/merge_requests/1#note_12345' --message 'Reviewed replacement'
+```
+
+The URL selects the target repository and host; MR update/delete obtain a client for that resolved host. Confirm host, actor, project, parent item and note before a write. Default-host MR URLs can resolve without a checkout, but cross-host MR URLs still require base-repository resolution; `mr checkout` explicitly requires a base repository. This is not a promise that every MR command runs outside Git.
+
+Update replaces the body and does not relocate diff notes. Without a message, terminal input opens the prefilled editor (v1.138.0+), otherwise stdin supplies the body. A successful unchanged editor exit still submits an update: use a nonzero editor exit to cancel. Empty/whitespace body errors only without attachment preservation; MR attachment-only updates can retain the old text and still write. Issue update has no attachment flag. MR delete is permanent, prompts unless `--yes` is supplied, and requires `--yes` without a terminal; that flag is not authorization. Draft-note edits remain private remote writes until publication.
+
+
+Source (glab v1.140.0): [url_parser.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/cmdutils/url_parser.go), [update.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/issue/note/update/update.go), [helpers.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/mr/note/helpers.go), [mr_note_update.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/mr/note/mr_note_update.go), [mr_note_delete.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/mr/note/mr_note_delete.go), [mrutils.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/mr/mrutils/mrutils.go), [mr_checkout.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/mr/checkout/mr_checkout.go), [note_body.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/cmdutils/note_body.go).
+
+
 Retained help captures below and in linked references are historical; their bytes and original provenance are unchanged. New behavior is described in source-backed prose.
 
 ## Prefilled note editors
