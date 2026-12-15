@@ -5,6 +5,15 @@ description: Display help information for glab commands and subcommands. Use whe
 
 # glab help
 
+## Source-backed v1.140.0 guidance
+
+Use [glab-analytics](../glab-analytics/SKILL.md) for experimental GLQL queries (GitLab 18.7+, analytics mode 19.1+), first-page limits and scope selection. The issue/MR skills cover note URL targets and unchanged-editor writes; token/variable skills cover rotation into an existing `*`-scope variable; stack covers last-branch save checks and MR retargeting. Auth/Artifact Central cover Docker job-token reuse and strict attribution, config covers ignored local-host warnings, and Dependency Firewall covers the new package-manager job scope, trust and pause reporting. Earlier feature minima remain in their sections; historical help is unchanged and is not v1.140.0 binary verification.
+
+
+Source (glab v1.140.0): [root.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/root.go), [query.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/analytics/query/query.go).
+
+
+
 ## Source-backed v1.139.0 command and output summary
 
 Use the stable `glab-artifact-registry` skill for canonical `glab artifact-central` / `glab ac`, deprecated legacy aliases, Go publishing and Docker job-cache limitations. Use `glab-runner` for `runner create` and its one-time secret output; `glab-api` for raw API `--jq`; `glab-config` for global-only host settings; `glab-dependency-firewall` for Maven job routing/non-package relay; and `glab-govern` for Minder approval metadata and inactive spool groundwork. These are authored source-backed summaries, not manufactured help captures. No new root-wide `--jq` or publishing flag is added: flags belong to the relevant commands.
@@ -20,7 +29,7 @@ Source: [root.go](https://gitlab.com/gitlab-org/cli/-/blob/98e158fceb0268f14ba08
 
 Fang renders uppercase sections such as `USAGE`, `COMMANDS`, `FLAGS`, `ARGUMENTS`, and `ENVIRONMENT VARIABLES`; annotation-provided argument/environment sections are part of complete help. Do not reconstruct Cobra-style output from source or silently omit these sections.
 
-Current keyed binary captures preserve complete stdout with only trailing spaces/tabs removed. Earlier documentation may normalize product spelling to canonical GitLab; those legacy blocks retain that normalization and provenance and are not described as byte-exact captures. Unchanged historical captures are not re-stamped. For managed external commands and package-manager wrappers, inspect the parent renderer with `glab help <command>` rather than forwarding `--help` to another program.
+Historical keyed binary captures preserve complete stdout with only trailing spaces/tabs removed. Earlier documentation may normalize product spelling to canonical GitLab; those legacy blocks retain that normalization and provenance and are not described as byte-exact captures. Unchanged historical captures are not re-stamped. For managed external commands and package-manager wrappers, inspect the parent renderer with `glab help <command>` rather than forwarding `--help` to another program.
 
 ## Overview
 

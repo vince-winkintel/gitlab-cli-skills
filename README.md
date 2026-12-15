@@ -17,6 +17,7 @@ A collection of skills for AI coding agents following the Agent Skills format. T
 
 - [`gitlab-cli-skills`](./gitlab-cli-skills) — top-level overview, routing, and shared workflows
 - [`glab-alias`](./glab-alias)
+- [`glab-analytics`](./glab-analytics) — experimental GLQL queries and metrics
 - [`glab-api`](./glab-api)
 - [`glab-artifact-registry`](./glab-artifact-registry) — stable skill name for `glab artifact-central` (`ac`), Go publishing and legacy `artifact-registry` (`ar`)
 - [`glab-attestation`](./glab-attestation)
@@ -136,3 +137,5 @@ MIT
 ## Download History
 
 [![Download History](https://skill-history.com/chart/vince-winkintel/gitlab-cli-skills.svg)](https://skill-history.com/vince-winkintel/gitlab-cli-skills)
+
+Experimental GLQL analytics guidance (glab v1.140.0+) is available in [glab-analytics](glab-analytics/SKILL.md). Source-backed summaries retain older feature minima and historical captured help.

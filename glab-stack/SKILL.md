@@ -5,6 +5,18 @@ description: Manage stacked merge requests for complex multi-part changes. Use w
 
 # glab stack
 
+## Saved branches and MR targets (glab v1.140.0+)
+
+Once a stack has a saved diff, `stack save` requires its last branch. Earlier stack branches, unrelated branches and detached HEAD stop before prompting/staging the new diff. Run `glab stack last` before adding another layer; use `stack amend` for the checked-out layer. A successful save checks out the new last diff. The active stack selection alone is no longer sufficient to save from any branch.
+
+`stack sync` now retargets eligible open MRs to the preceding surviving stack branch, or the base branch for the first diff, after removing merged entries. It checks that the stored MR URL/source branch still match; closed or mismatched MRs are skipped. A missing remote base branch or a non-ancestor preceding local branch skips retargeting with a message; other errors fail. Approve these remote target changes along with existing fetch/rebase/force-push/MR creation effects.
+
+`--skip-mr-retargeting` suppresses only those target updates. `--skip-mr-creation` still allows retargeting existing MRs. `--skip-push` suppresses pushes, MR creation and retargeting but still fetches, calls the API and can rewrite local history; it is not an offline preview. These flags do not bypass review of rewritten branches or authorize hook execution.
+
+
+Source (glab v1.140.0): [stack_save.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/stack/save/stack_save.go), [stack_sync.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/stack/sync/stack_sync.go), [SKILL.md](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/skills/bundled/assets/glab-stack/SKILL.md).
+
+
 ## Templates for new stack merge requests
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
@@ -29,7 +41,7 @@ The current stack selection is tracked per Git worktree. Select and inspect the 
 
 A stack is a series of small, dependent merge requests delivering one feature. Locally, each diff is one commit on its own branch, based on the preceding diff's branch. Sync creates an MR targeting the preceding branch; the first diff targets the base branch.
 
-Stack commands operate on the stack last created or switched to, regardless of the currently checked-out branch. Inspect that active stack before a mutation. This feature remains experimental. See [references/commands.md](references/commands.md) for complete checksum-verified parent/subcommand help, including current terminology and examples.
+Stack selection uses the stack last created or switched to; v1.140.0+ `save` additionally requires its last branch. Inspect that active stack before a mutation. This feature remains experimental. See [references/commands.md](references/commands.md) for historical checksum-verified parent/subcommand help with its original terminology and examples. Current behavior is described in the source-backed sections above.
 
 ## Quick start
 
@@ -56,7 +68,7 @@ glab stack infer --name feature-stack main..HEAD
 
 When a stack is active, `infer` appends to that stack and ignores `--name`. Inspect the active stack first; use `glab stack create` or `glab stack switch` to select a different destination before inferring unrelated work.
 
-`glab stack sync` supports `--update-base`, `--assignee`, `--label`, `--reviewer`, `--skip-mr-creation`, and `--skip-push`, plus `--template` with glab v1.132.0 or later.
+`glab stack sync` supports `--update-base`, `--assignee`, `--label`, `--reviewer`, `--skip-mr-creation`, and `--skip-push`, plus `--template` with glab v1.132.0 or later and `--skip-mr-retargeting` with v1.140.0 or later (see above).
 
 ```bash
 # Sync stack and rebase onto the latest base branch

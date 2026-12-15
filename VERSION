@@ -1,8 +1,12 @@
-1.13.49
+1.13.50
 
 Release/version change metadata for this skill set lives here, not in individual skill files.
 
 Historical notes consolidated from skill docs:
+- v1.13.50 (documentation candidate; not published or installed)
+  - glab v1.140.0 at `4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c`, from v1.139.0 `98e158fceb0268f14ba088c85194a0d1db9c856e`. Official release: https://gitlab.com/gitlab-org/cli/-/releases/v1.140.0.
+  - Source-backed GLQL analytics, note URL updates/deletion, token rotation into CI variables, Docker helper job-token reuse, package-manager job proxy scope, registry trust and rate-limit pause reporting, stack save/retargeting and local-host warnings. Include MR URL/base-repository behavior, cross-user runtime permissions, merge-train artifact guidance and dependency maintenance beyond release headlines.
+  - Historical help bytes, earlier feature minima and baseline security remediation retained. Markdown/VERSION only; no upstream execution or new help captures. External evidence assesses all release bullets/changed leaves and records actual offline verification. Parent owns independent gates, fresh review and delivery; candidate remains uncommitted.
 - v1.13.49 (documentation candidate; not published or installed)
   - glab v1.139.0 at `98e158fceb0268f14ba088c85194a0d1db9c856e`, from v1.138.0 `5babdc6deb03fa7233f6ca7a59f3f1219d969de7`. Official release: https://gitlab.com/gitlab-org/cli/-/releases/v1.139.0.
   - Source-backed Artifact Central rename/legacy dispatch and config migration; committed Go publishing; active Docker cache writes without helper reuse; runner creation and secret output; raw API jq; host-only global configuration; Maven job routing/non-package transport and policy retry; Minder approval fields/inactive spool groundwork; MR quick actions and source-branch clarification; terminal width.

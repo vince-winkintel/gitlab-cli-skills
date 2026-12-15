@@ -1,5 +1,15 @@
 # glab config help
 
+Retained binary help fences are historical, unchanged, and retain their original provenance. New v1.140.0 behavior below is source-backed authored guidance, not a new capture.
+
+## Ignored local host settings (glab v1.140.0+)
+
+Configuration initialization now warns on stderr about nonempty local host/per-host keys and a copied `hosts:` mapping, listing sorted key names and the local file path without printing values. These settings remain ignored; the v1.139.0 host-scope rule is unchanged. The warning suggests `glab config edit --local` for removal, but performs no edit or migration. If the values were not yours, do not copy them into global config. Use a trusted environment or separate `GLAB_CONFIG_DIR` for a repository-specific identity, and inspect the effective credential/file precedence below before any approved write. The warning does not establish trust in the file, its symlinks or its ancestors.
+
+
+Source (glab v1.140.0): [config_file.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/config/config_file.go), [config.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/config/config.go), [config_set.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/config/set/config_set.go).
+
+
 The retained help fences below are historical and unchanged; v1.139.0 behavior is described in authored source-backed sections.
 
 ## Host scope and effective destinations (glab v1.139.0+)

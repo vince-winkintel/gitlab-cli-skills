@@ -1,5 +1,21 @@
 # glab variable help
 
+Retained binary help fences are historical, unchanged, and retain their original provenance. New v1.140.0 behavior below is source-backed authored guidance, not a new capture.
+
+## Rotate into a CI/CD variable (glab v1.140.0+)
+
+`token rotate <name-or-id> --update-variable <KEY>` rotates a project token (current or explicit `--repo`) or a group token (`--group`) and then updates an existing variable in that same owner. It cannot be combined with `--user` or `--self`; the key must contain only letters, digits and underscores, at most 255 characters. Approve both remote writes, the exact host/project or group, token, variable key and environment scope, and all consumers of the revoked token.
+
+The CLI first GETs `/projects/:id/variables/:key` or `/groups/:id/variables/:key` with `filter[environment_scope]=*`, and checks the returned scope is exactly `*` before rotation. It then rotates, prints the new secret (also present in JSON), and PUTs only its value with the same scope filter. It does not create a missing variable, update another owner, select a non-`*` scope, or change masking/protection/type deliberately. This is not atomic: a failed PUT leaves the new token live and the old token revoked; the secret has already been printed. A concurrent variable change after preflight can invalidate the check, especially because the group endpoint can fall back to another scope. Coordinate writers and verify the final target privately; never blindly repeat rotation. Use an authenticating credential that remains valid for the PUT: rotating that same credential by name/ID can revoke the authorization the existing client needs for the variable update. For another environment scope, plan a separately approved `glab variable update --scope` with protected secret handoff; `rotate --update-variable` has no scope selector.
+
+Group-variable REST API access requires Owner; the current UI guidance also lists Owner. Do not infer permission for this REST call from a different UI workflow or a project-level Maintainer role. Project variable writes require the appropriate project variable-management permission (normally Maintainer or Owner). Rotation permissions must also be satisfied; token rotation permission alone is not variable-write permission. See [UI variable roles](https://docs.gitlab.com/ci/variables/), [group API prerequisites and scope fallback](https://docs.gitlab.com/api/group_level_variables/) and [project variable API](https://docs.gitlab.com/api/project_level_variables/).
+
+Arrange protected stdout before rotation; disable shell tracing and HTTP debug. Never place the returned secret in argv, logs, chat or artifacts. `--update-variable` writes the remote variable, not the local config/keyring. Separately, `--self` (GitLab 17.9+) updates the stored host credential after printing: keyring or the effective global `config.yml`; environment credentials cannot be overwritten. First-nonempty `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN`, `OAUTH_TOKEN` precede stored credentials where environment lookup is enabled. Resolve nonempty `GLAB_CONFIG_DIR`, otherwise existing legacy `~/.config/glab-cli/config.yml`, otherwise the platform XDG user location; system defaults may be read but writes still use the user destination and sibling temporary file. Confirm that destination and affected credential consumers before approving self-rotation.
+
+
+Source (glab v1.140.0): [rotate.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/token/rotate/rotate.go), [key.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/variable/variableutils/key.go), [config_file.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/config/config_file.go), [schema.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/config/schema.go).
+
+
 Historical complete help: [v1.135.0 captures](help-97b6c4d83.md). Older help fences below are historical; their bytes and normalization are retained.
 
 ## Shell export formats

@@ -5,6 +5,14 @@ description: Work with individual CI/CD jobs including view, retry, cancel, trac
 
 # glab job
 
+## Artifact reference troubleshooting (glab v1.140.0 documentation)
+
+Artifact reference guidance now also lists `refs/merge-requests/<iid>/train` for merge-train pipelines, alongside `/head` and `/merge`. This documents the existing reference interface; it does not establish a new server feature minimum. A 404 by reference can require checking pipeline/ref and artifact availability; use the linked [GitLab troubleshooting](https://docs.gitlab.com/api/job_artifacts/#error-404-not-found-when-you-download-artifacts-by-reference) rather than assuming the token needs broader access.
+
+
+Source (glab v1.140.0): [artifact.go](https://gitlab.com/gitlab-org/cli/-/blob/4f7fcdcd05f877a586ed541e6e19a3395c7d5c1c/internal/commands/job/artifact/artifact.go).
+
+
 Work with individual CI/CD jobs.
 
 ## Artifact extraction modes
